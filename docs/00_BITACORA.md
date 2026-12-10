@@ -1,0 +1,85 @@
+# 00. Bitácora del Proyecto
+
+Registro cronológico de avances, decisiones y estado de cada sprint.
+
+## Plantilla de Entrada
+
+| Campo | Descripción |
+| :--- | :--- |
+| **Entrada / Fecha** | `#XXX` — `YYYY-MM-DD` |
+| **Sprint** | Fase y Sprint correspondiente en `docs/04_ROADMAP.md` |
+| **Resumen técnico** | Qué se implementó, validaciones ejecutadas (`tsc`, `build`, SQL) |
+| **Archivos creados/modificados** | Lista de rutas afectadas |
+| **Mensaje de commit sugerido** | Formato Conventional Commits |
+| **Bloqueos / Pendientes** | Siguiente paso o impedimento |
+
+---
+
+## Entrada #001 — 2026-12-09 (Inicialización de arquitectura y documentación)
+
+- **Fecha:** 2026-12-09
+- **Sprint:** Fase 1 — Sprint 1.0 (Setup proyecto, docs, `AGENTS.md` y esquema SQL inicial)
+- **Resumen técnico:**
+  - Inicializada la base del proyecto con Next.js (App Router, TypeScript, Tailwind CSS) y clientes de Supabase (`@supabase/supabase-js`, `@supabase/ssr`) en `src/lib/supabase/`, preparada para despliegue en Cloudflare Pages (`wrangler.toml`, `.env.example`).
+  - Creados los *bounded contexts* iniciales vacíos en `src/modules/` (`identity`, `coaching`, `nutrition`, `billing`, `channels`, `marketplace`).
+  - Redactadas las reglas operativas permanentes en `AGENTS.md` y la documentación completa en `/docs` (Visión y 14 Reglas No Negociables, Arquitectura, Diseño de Base de Datos, Roadmap Vivo y ADRs 001–003).
+  - Creado y validado sintácticamente con el parser oficial de PostgreSQL (`pgsql-parser`, 116 sentencias válidas) el borrador inicial `supabase/migrations/0001_initial_schema.sql` con RLS habilitado en todas las tablas, matriz de consentimientos (`data_sharing_consents`, Regla #13) y `CHECK` de comisión 0 en pagos externos (Regla #4).
+  - Verificación de tipos (`npx tsc --noEmit`) y build de producción (`npm run build`) ejecutadas sin errores.
+- **Archivos creados/modificados:**
+  - `AGENTS.md`
+  - `.env.example`, `wrangler.toml`, `package.json`, `package-lock.json`
+  - `src/lib/supabase/client.ts`, `src/lib/supabase/server.ts`
+  - `src/modules/identity/index.ts`, `src/modules/coaching/index.ts`, `src/modules/nutrition/index.ts`, `src/modules/billing/index.ts`, `src/modules/channels/index.ts`, `src/modules/marketplace/index.ts`
+  - `docs/00_BITACORA.md`, `docs/01_VISION_Y_REGLAS.md`, `docs/02_ARQUITECTURA.md`, `docs/03_BASE_DE_DATOS.md`, `docs/04_ROADMAP.md`
+  - `docs/adr/ADR-001-stack-y-costos-cero.md`, `docs/adr/ADR-002-identidad-multirrol-y-consentimiento.md`, `docs/adr/ADR-003-motor-financiero-y-pagos-externos.md`
+  - `supabase/migrations/0001_initial_schema.sql`
+- **Mensaje de commit sugerido:** `chore(init): initialize Next.js + Supabase foundation, docs, ADRs and phase 1 SQL schema`
+- **Bloqueos / Pendientes:** Ninguno. Listo para iniciar Sprint 1.1 (Auth, Onboarding Multi-Rol y Layout Base).
+
+---
+
+## Entrada #002 — 2026-12-10 (Sprint 1.1: Hardening RLS, Auth, Onboarding Multi-Rol y Layout Dual)
+
+- **Fecha:** 2026-12-10
+- **Sprint:** Fase 1 — Sprint 1.1 (Hardening RLS + Auth, Onboarding Multi-Rol y Layout Dual)
+- **Resumen técnico:**
+  - Creada y validada sintácticamente con `pgsql-parser` (10 sentencias válidas) la migración `supabase/migrations/0002_auth_trigger_and_rls_hardening.sql`: trigger `handle_new_user()` (`SECURITY DEFINER`) para alta automática en `profiles` + rol `'client'`, columna `onboarding_completed`, endurecimiento RLS en `client_professional_links` (solo quien no invitó acepta `'pending' -> 'active'`) y en `payment_records` (profesional registra externos `'recorded'/'completed'`, cliente solo `'pending'`, bloqueado `'gateway'` desde cliente).
+  - Implementada autenticación completa con Supabase SSR (`src/middleware.ts`, `/login`, `/register`, `/forgot-password`, `/auth/callback`) y diccionario i18n base en español (`src/lib/i18n/es.ts`).
+  - Implementado Onboarding Multi-Rol (`/onboarding`) permitiendo elegir simultáneamente `client`, `trainer` y/o `nutritionist` con creación de `professional_profiles` sin exigir tarjeta ni suscripción (Reglas #1, #2 y #10).
+  - Construido Layout Dual (`/app/*`) con `AppShell` y **Selector de Contexto Activo**: Dashboard Profesional (sidebar colapsable) vs App Alumno/Paciente (mobile-first con navegación inferior fija) y estética *sketch* (`SketchIllustrations.tsx`).
+  - Implementada capa abstracta `EmailService` (`ConsoleEmailProvider`, `ResendEmailProvider`, `BrevoEmailProvider`) y cliente base Cloudflare R2 con URLs firmadas AWS SigV4 (`src/lib/storage/r2.ts`).
+  - Verificación de tipos (`npx tsc --noEmit`) y build de producción (`npm run build`) ejecutadas con 0 errores.
+- **Archivos creados/modificados:**
+  - `supabase/migrations/0002_auth_trigger_and_rls_hardening.sql`
+  - `src/middleware.ts`, `src/lib/i18n/es.ts`
+  - `src/lib/email/types.ts`, `src/lib/email/index.ts`, `src/lib/email/providers/console.ts`, `src/lib/email/providers/resend.ts`, `src/lib/email/providers/brevo.ts`
+  - `src/lib/storage/r2.ts`
+  - `src/modules/identity/types.ts`, `src/modules/identity/queries.ts`, `src/modules/identity/actions.ts`, `src/modules/identity/index.ts`
+  - `src/components/sketch/SketchIllustrations.tsx`, `src/components/auth/AuthFormShell.tsx`, `src/components/onboarding/OnboardingForm.tsx`, `src/components/layout/AppShell.tsx`
+  - `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/auth/callback/route.ts`, `src/app/(auth)/login/page.tsx`, `src/app/(auth)/register/page.tsx`, `src/app/(auth)/forgot-password/page.tsx`, `src/app/onboarding/page.tsx`, `src/app/app/layout.tsx`, `src/app/app/page.tsx`, `src/app/app/[...slug]/page.tsx`
+  - `docs/04_ROADMAP.md`, `docs/00_BITACORA.md`
+- **Mensaje de commit sugerido:** `feat(sprint-1.1): add RLS hardening migration, Supabase auth, multi-role onboarding, dual sketch layout, email & R2 base`
+- **Bloqueos / Pendientes:** Ninguno. Listo para iniciar Sprint 1.2 (Gestión de Clientes/Pacientes, Invitaciones y Motor de Consentimientos Compartidos).
+
+---
+
+## Entrada #003 — 2026-12-10 (Sprint 1.2: Cartera, Invitaciones y Motor de Consentimientos — Regla #13)
+
+- **Fecha:** 2026-12-10
+- **Sprint:** Fase 1 — Sprint 1.2 (Gestión de Clientes/Pacientes, Invitaciones y Consentimientos)
+- **Resumen técnico:**
+  - Creada y validada sintácticamente con `pgsql-parser` (12 sentencias válidas) la migración `supabase/migrations/0003_invitations_and_rls_cancel.sql`: tabla `professional_invitations` con RLS estricto, política `cpl_update_cancel_pending` para que `invited_by` pueda cancelar solicitudes pendientes, y RPCs `SECURITY DEFINER` (`create_client_invitation`, `get_invitation_by_token`, `accept_invitation_by_token`).
+  - Implementado el flujo completo de invitaciones por correo (`EmailService` + `/app/invite/[token]`, preservación de `?invite=[token]` en `/register` y `/login` vía `src/middleware.ts`).
+  - Construidos los paneles de cartera para profesionales en `/app/trainer/clients` y `/app/nutritionist/patients` (`ProfessionalPortfolioPanel.tsx`) con pestañas Activos/Pendientes/Pausados-Finalizados, buscador, modal de invitación, acciones rápidas e indicadores discretos de consentimientos recibidos.
+  - Construido el motor de privacidad y consentimientos del alumno/paciente en `/app/client/privacy` (`ClientPrivacyPanel.tsx`) con bandeja de invitaciones pendientes, gestión de vínculos activos y matriz de 4 switches granulares (`anthropometry`, `workouts`, `nutrition_plans`, `clinical_notes`) con revocación inmediata en RLS.
+  - Verificación de tipos (`npx tsc --noEmit`) y build de producción (`npm run build`) ejecutadas con 0 errores (15 rutas generadas).
+- **Archivos creados/modificados:**
+  - `supabase/migrations/0003_invitations_and_rls_cancel.sql`
+  - `src/lib/i18n/es.ts`, `src/middleware.ts`
+  - `src/modules/identity/types.ts`, `src/modules/identity/actions.ts`, `src/modules/identity/links-queries.ts`, `src/modules/identity/links-actions.ts`, `src/modules/identity/index.ts`
+  - `src/app/(auth)/login/page.tsx`, `src/app/(auth)/register/page.tsx`
+  - `src/components/identity/ProfessionalPortfolioPanel.tsx`, `src/components/identity/ClientPrivacyPanel.tsx`, `src/components/identity/AcceptInviteCard.tsx`
+  - `src/app/app/trainer/clients/page.tsx`, `src/app/app/nutritionist/patients/page.tsx`, `src/app/app/client/privacy/page.tsx`, `src/app/app/invite/[token]/page.tsx`
+  - `docs/04_ROADMAP.md`, `docs/00_BITACORA.md`
+- **Mensaje de commit sugerido:** `feat(sprint-1.2): add invitations flow, trainer/nutritionist portfolio panels, and Rule #13 consent matrix`
+- **Bloqueos / Pendientes:** Ninguno. Listo para iniciar Sprint 1.3 (Módulo Entrenadores `coaching`).
