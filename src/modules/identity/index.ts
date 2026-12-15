@@ -19,3 +19,5 @@ export {
   getInvitationDetailsByToken,
   getProfessionalPortfolio,
 } from './links-queries';
+export type { MultidisciplinaryClientViewData } from './multidisciplinary-queries';
+export { getMultidisciplinaryClientView } from './multidisciplinary-queries';

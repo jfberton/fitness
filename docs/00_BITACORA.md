@@ -128,3 +128,28 @@ Registro cronológico de avances, decisiones y estado de cada sprint.
   - `docs/04_ROADMAP.md`, `docs/00_BITACORA.md`
 - **Mensaje de commit sugerido:** `feat(sprint-1.4): add nutrition module, 60-food Spanish seed, meal builder, grocery list, client logger and RepDB credit fix`
 - **Bloqueos / Pendientes:** Ejecutar `0005_nutrition_seed_and_rls.sql` en Supabase SQL Editor. Listo para iniciar Sprint 1.5 (Vista Multidisciplinaria + Pagos Externos 0% Comisión).
+
+---
+
+## Entrada #006 — 2026-12-15 (Sprint 1.5: Vista Multidisciplinaria 360° + Servicios y Pagos Externos 0% Comisión)
+
+- **Fecha:** 2026-12-15
+- **Sprint:** Fase 1 — Sprint 1.5 (Vista Multidisciplinaria + Pagos Externos 0% Comisión)
+- **Resumen técnico:**
+  - Creada y validada con `pgsql-parser` (2 sentencias válidas) la migración `supabase/migrations/0006_billing_rls_update.sql`: políticas `UPDATE` en `payment_records` para que solo `professional_id` pueda confirmar/rechazar pagos externos `'pending'` (`completed`/`failed`) o marcar `'refunded'`, garantizando `platform_fee_minor = 0` (Regla #4).
+  - Implementada la **Vista Multidisciplinaria 360°** en `/app/professional/client/[clientId]` (`getMultidisciplinaryClientView` + `MultidisciplinaryClientPanel.tsx`), enlazada desde las carteras de entrenador y nutriólogo, con acceso condicionado estrictamente por `data_sharing_consents` y estados bloqueados limpios cuando falta autorización (Regla #13).
+  - Implementado el módulo completo `src/modules/billing/` (`types.ts`, `utils.ts`, `queries.ts`, `actions.ts`, `index.ts`) con aritmética exacta en unidades mínimas (`toMinorUnits`, `formatMinorUnits`), catálogo libre de servicios (`professional_services`, Regla #3), registro y confirmación de pagos externos con `idempotency_key` único y `0%` comisión (Reglas #4 y #5).
+  - Construidas las vistas `/app/trainer/payments`, `/app/nutritionist/payments` (`ProfessionalBillingPanel.tsx`) y `/app/client/payments` (`ClientPaymentsPanel.tsx`), actualizando `src/lib/i18n/es.ts` para que el 100% del menú en `AppShell.tsx` apunte a rutas reales.
+  - Verificación de tipos (`npx tsc --noEmit`) y build de producción (`npm run build`) ejecutadas con 0 errores (28 rutas generadas).
+- **Archivos creados/modificados:**
+  - `supabase/migrations/0006_billing_rls_update.sql`
+  - `src/lib/i18n/es.ts`
+  - `src/modules/identity/multidisciplinary-queries.ts`, `src/modules/identity/index.ts`
+  - `src/components/identity/MultidisciplinaryClientPanel.tsx`, `src/components/identity/ProfessionalPortfolioPanel.tsx`
+  - `src/app/app/professional/client/[clientId]/page.tsx`
+  - `src/modules/billing/types.ts`, `src/modules/billing/utils.ts`, `src/modules/billing/queries.ts`, `src/modules/billing/actions.ts`, `src/modules/billing/index.ts`
+  - `src/components/billing/ProfessionalBillingPanel.tsx`, `src/components/billing/ClientPaymentsPanel.tsx`
+  - `src/app/app/trainer/payments/page.tsx`, `src/app/app/nutritionist/payments/page.tsx`, `src/app/app/client/payments/page.tsx`
+  - `docs/04_ROADMAP.md`, `docs/00_BITACORA.md`
+- **Mensaje de commit sugerido:** `feat(sprint-1.5): add 360 multidisciplinary view (Rule #13) and free billing/external payments 0% fee (Rules #3-5)`
+- **Bloqueos / Pendientes:** Ejecutar `0006_billing_rls_update.sql` en Supabase SQL Editor. Listo para iniciar Sprint 1.6 (Auditoría QA contra las 14 Reglas y Despliegue en Cloudflare Pages).

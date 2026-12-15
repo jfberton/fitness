@@ -75,7 +75,7 @@ export const es = {
         { key: 'routines', label: 'Rutinas', href: '/app/trainer/routines' },
         { key: 'exercises', label: 'Biblioteca de Ejercicios', href: '/app/trainer/exercises' },
         { key: 'assessments', label: 'Evaluaciones', href: '/app/trainer/assessments' },
-        { key: 'payments', label: 'Pagos', href: '/app/payments' },
+        { key: 'payments', label: 'Pagos', href: '/app/trainer/payments' },
       ],
       nutritionist: [
         { key: 'overview', label: 'Resumen', href: '/app' },
@@ -83,14 +83,14 @@ export const es = {
         { key: 'plans', label: 'Planes Nutricionales', href: '/app/nutritionist/plans' },
         { key: 'foods', label: 'Alimentos / Recetas', href: '/app/nutritionist/foods' },
         { key: 'assessments', label: 'Evaluaciones', href: '/app/nutritionist/assessments' },
-        { key: 'payments', label: 'Pagos', href: '/app/payments' },
+        { key: 'payments', label: 'Pagos', href: '/app/nutritionist/payments' },
       ],
       client: [
         { key: 'home', label: 'Inicio', href: '/app' },
         { key: 'training', label: 'Entreno', href: '/app/client/training' },
         { key: 'nutrition', label: 'Nutrición', href: '/app/client/nutrition' },
         { key: 'privacy', label: 'Privacidad', href: '/app/client/privacy' },
-        { key: 'payments', label: 'Pagos', href: '/app/payments' },
+        { key: 'payments', label: 'Pagos', href: '/app/client/payments' },
       ],
     },
     welcome: {

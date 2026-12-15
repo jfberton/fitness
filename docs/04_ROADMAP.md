@@ -38,10 +38,10 @@
 - [x] Registro de adherencia/hábitos (`nutrition_logs`) y evaluaciones nutricionales
 
 ### Sprint 1.5: Vista Multidisciplinaria + Pagos Externos (0% Comisión)
-- [ ] Vista multidisciplinaria unificada (respetando estrictamente `data_sharing_consents`)
-- [ ] Catálogo de servicios y tarifas libres por profesional (`professional_services`)
-- [ ] Registro de pagos externos (efectivo y transferencia bancaria con `platform_fee_minor = 0`)
-- [ ] Historial financiero unificado para profesional y alumno/paciente
+- [x] Vista multidisciplinaria unificada (respetando estrictamente `data_sharing_consents`)
+- [x] Catálogo de servicios y tarifas libres por profesional (`professional_services`)
+- [x] Registro de pagos externos (efectivo y transferencia bancaria con `platform_fee_minor = 0`)
+- [x] Historial financiero unificado para profesional y alumno/paciente
 
 ### Sprint 1.6: Auditoría QA y Despliegue MVP
 - [ ] Auditoría completa de las 14 Reglas de Negocio No Negociables y pruebas RLS

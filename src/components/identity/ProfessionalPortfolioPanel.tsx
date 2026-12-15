@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState, useState, useTransition } from 'react';
 import {
   SketchApple,
@@ -151,7 +152,12 @@ export function ProfessionalPortfolioPanel({
                   className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
-                    <p className="font-semibold text-stone-900">{link.clientName}</p>
+                    <Link
+                      href={`/app/professional/client/${link.clientId}`}
+                      className="font-semibold text-stone-900 hover:underline underline-offset-4"
+                    >
+                      {link.clientName}
+                    </Link>
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <span className="text-[11px] text-stone-500">Permisos recibidos:</span>
                       {link.grantedScopes.length === 0 ? (
@@ -171,7 +177,13 @@ export function ProfessionalPortfolioPanel({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/app/professional/client/${link.clientId}`}
+                      className="rounded-lg border-2 border-stone-900 bg-amber-100 px-3 py-1.5 text-xs font-semibold text-stone-900 hover:bg-amber-200"
+                    >
+                      Ver ficha 360°
+                    </Link>
                     <button
                       type="button"
                       disabled={isPendingTransition}
