@@ -80,14 +80,15 @@ export const es = {
       nutritionist: [
         { key: 'overview', label: 'Resumen', href: '/app' },
         { key: 'patients', label: 'Pacientes', href: '/app/nutritionist/patients' },
-        { key: 'plans', label: 'Planes Nutricionales', href: '/app/nutrition-plans' },
-        { key: 'foods', label: 'Alimentos / Recetas', href: '/app/foods' },
+        { key: 'plans', label: 'Planes Nutricionales', href: '/app/nutritionist/plans' },
+        { key: 'foods', label: 'Alimentos / Recetas', href: '/app/nutritionist/foods' },
+        { key: 'assessments', label: 'Evaluaciones', href: '/app/nutritionist/assessments' },
         { key: 'payments', label: 'Pagos', href: '/app/payments' },
       ],
       client: [
         { key: 'home', label: 'Inicio', href: '/app' },
         { key: 'training', label: 'Entreno', href: '/app/client/training' },
-        { key: 'nutrition', label: 'Nutrición', href: '/app/nutrition' },
+        { key: 'nutrition', label: 'Nutrición', href: '/app/client/nutrition' },
         { key: 'privacy', label: 'Privacidad', href: '/app/client/privacy' },
         { key: 'payments', label: 'Pagos', href: '/app/payments' },
       ],

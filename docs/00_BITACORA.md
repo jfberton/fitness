@@ -106,3 +106,25 @@ Registro cronológico de avances, decisiones y estado de cada sprint.
   - `docs/04_ROADMAP.md`, `docs/00_BITACORA.md`
 - **Mensaje de commit sugerido:** `feat(sprint-1.3): add coaching module, RepDB 708-exercise catalog, routine builder, client logger and assessments`
 - **Bloqueos / Pendientes:** Ejecutar `0004_coaching_repdb_catalog.sql` y `seed_repdb_exercises.sql` en Supabase SQL Editor. Listo para iniciar Sprint 1.4 (Módulo Nutriólogos `nutrition`).
+
+---
+
+## Entrada #005 — 2026-12-15 (Sprint 1.4: Módulo Nutriólogos `nutrition` + Fix Atribución RepDB)
+
+- **Fecha:** 2026-12-15
+- **Sprint:** Fase 1 — Sprint 1.4 (Módulo Nutriólogos `nutrition` + Fix Atribución RepDB)
+- **Resumen técnico:**
+  - Agregada la atribución requerida `Exercise data by RepDB (repdb.co)` en la vista del alumno (`ClientTrainingPanel.tsx`).
+  - Creada y validada con `pgsql-parser` (12 sentencias válidas) la migración `supabase/migrations/0005_nutrition_seed_and_rls.sql`: endurecimiento RLS en `foods`, `recipes` (prohibida edición de globales) y `nutrition_plans` (requiere vínculo activo `'nutrition'`), más catálogo global inicial de **60 alimentos en español** distribuidos en 6 grupos equivalentes (`proteina_magra`, `cereal_sin_grasa`, `grasa_saludable`, `verdura`, `fruta`, `lacteo`).
+  - Implementado módulo completo `src/modules/nutrition/` (`types.ts`, `utils.ts`, `queries.ts`, `actions.ts`, `index.ts`) con cálculo en vivo de macros, sugerencia por equivalentes (`findEquivalentFoods`), generador automático de lista de súper para 1 o 7 días (`generateGroceryList`), registro diario de adherencia (`nutrition_logs`) y evaluaciones nutricionales (`nutritional_assessments`).
+  - Actualizada la navegación en `src/lib/i18n/es.ts` (consumida por `AppShell.tsx`) y construidas las 4 vistas reales eliminando los placeholders de nutrición: `/app/nutritionist/foods`, `/app/nutritionist/plans`, `/app/nutritionist/assessments` y `/app/client/nutrition` (mobile-first).
+  - Verificación de tipos (`npx tsc --noEmit`) y build de producción (`npm run build`) ejecutadas con 0 errores (24 rutas generadas).
+- **Archivos creados/modificados:**
+  - `supabase/migrations/0005_nutrition_seed_and_rls.sql`
+  - `src/components/coaching/ClientTrainingPanel.tsx`, `src/lib/i18n/es.ts`
+  - `src/modules/nutrition/types.ts`, `src/modules/nutrition/utils.ts`, `src/modules/nutrition/queries.ts`, `src/modules/nutrition/actions.ts`, `src/modules/nutrition/index.ts`
+  - `src/components/nutrition/FoodLibraryPanel.tsx`, `src/components/nutrition/NutritionPlanBuilderPanel.tsx`, `src/components/nutrition/NutritionalAssessmentsPanel.tsx`, `src/components/nutrition/ClientNutritionPanel.tsx`
+  - `src/app/app/nutritionist/foods/page.tsx`, `src/app/app/nutritionist/plans/page.tsx`, `src/app/app/nutritionist/assessments/page.tsx`, `src/app/app/client/nutrition/page.tsx`
+  - `docs/04_ROADMAP.md`, `docs/00_BITACORA.md`
+- **Mensaje de commit sugerido:** `feat(sprint-1.4): add nutrition module, 60-food Spanish seed, meal builder, grocery list, client logger and RepDB credit fix`
+- **Bloqueos / Pendientes:** Ejecutar `0005_nutrition_seed_and_rls.sql` en Supabase SQL Editor. Listo para iniciar Sprint 1.5 (Vista Multidisciplinaria + Pagos Externos 0% Comisión).

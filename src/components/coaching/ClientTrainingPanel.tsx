@@ -493,6 +493,18 @@ export function ClientTrainingPanel({
           </div>
         </div>
       )}
+
+      <footer className="pt-2 text-center text-xs text-stone-500">
+        Exercise data by{' '}
+        <a
+          href="https://repdb.co"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium underline hover:text-stone-900"
+        >
+          RepDB (repdb.co)
+        </a>
+      </footer>
     </div>
   );
 }

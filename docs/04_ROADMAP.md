@@ -32,10 +32,10 @@
 - [x] Registro de evaluaciones físicas y fotos de progreso con URLs firmadas
 
 ### Sprint 1.4: Módulo Nutriólogos (`nutrition`)
-- [ ] Biblioteca de alimentos, equivalentes y recetas
-- [ ] Creador de planes nutricionales y comidas (`nutrition_plans`, `nutrition_plan_meals`)
-- [ ] Generador automático de lista de súper para el paciente
-- [ ] Registro de adherencia/hábitos (`nutrition_logs`) y evaluaciones nutricionales
+- [x] Biblioteca de alimentos, equivalentes y recetas
+- [x] Creador de planes nutricionales y comidas (`nutrition_plans`, `nutrition_plan_meals`)
+- [x] Generador automático de lista de súper para el paciente
+- [x] Registro de adherencia/hábitos (`nutrition_logs`) y evaluaciones nutricionales
 
 ### Sprint 1.5: Vista Multidisciplinaria + Pagos Externos (0% Comisión)
 - [ ] Vista multidisciplinaria unificada (respetando estrictamente `data_sharing_consents`)
