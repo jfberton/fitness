@@ -34,6 +34,19 @@ export function getPublicR2Url(key: string): string {
   return `${publicBaseUrl.replace(/\/+$/, '')}/${cleanKey}`;
 }
 
+export function getExerciseImageUrl(key: string | null): string | null {
+  if (!key) return null;
+  if (key.startsWith('http://') || key.startsWith('https://')) {
+    return key;
+  }
+  const cleanKey = key.replace(/^\/+/, '');
+  const publicBase = process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL;
+  if (publicBase) {
+    return `${publicBase.replace(/\/+$/, '')}/${cleanKey}`;
+  }
+  return `/exercises/${cleanKey}`;
+}
+
 async function hmacSha256(key: BufferSource, data: string): Promise<ArrayBuffer> {
   const cryptoKey = await crypto.subtle.importKey(
     'raw',

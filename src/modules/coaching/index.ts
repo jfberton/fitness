@@ -1,3 +1,19 @@
-// Bounded context: coaching (Fase 1 - Sprint 1.3)
-// Clientes, biblioteca de ejercicios, constructor de rutinas, sesiones y progreso físico.
-export const MODULE_COACHING = 'coaching' as const;
+export type {
+  ActiveClientOption,
+  ExerciseDifficulty,
+  ExerciseItem,
+  ExerciseOption,
+  LoggedSetInput,
+  PhysicalAssessmentItem,
+  PhysicalMeasurements,
+  RoutineExerciseDetail,
+  WorkoutProgramItem,
+  WorkoutRoutineItem,
+  WorkoutSessionItem,
+} from './types';
+export {
+  getClientTrainingData,
+  getTrainerAssessmentsData,
+  getTrainerRoutinesData,
+  listExercises,
+} from './queries';

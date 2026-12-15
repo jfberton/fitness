@@ -1,0 +1,89 @@
+import { NextResponse } from 'next/server';
+import { createR2PresignedUrl } from '@/lib/storage/r2';
+import { createClient } from '@/lib/supabase/server';
+
+interface PresignRequestBody {
+  key?: string;
+  method?: 'GET' | 'PUT';
+}
+
+export async function POST(request: Request) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: 'No autenticado.' }, { status: 401 });
+  }
+
+  let body: PresignRequestBody;
+  try {
+    body = (await request.json()) as PresignRequestBody;
+  } catch {
+    return NextResponse.json({ error: 'Cuerpo JSON inválido.' }, { status: 400 });
+  }
+
+  const key = String(body.key ?? '').replace(/^\/+/, '');
+  const method = body.method === 'PUT' ? 'PUT' : 'GET';
+
+  if (!key || !key.startsWith('progress/')) {
+    return NextResponse.json(
+      { error: 'Clave de archivo inválida para almacenamiento privado.' },
+      { status: 400 }
+    );
+  }
+
+  // Formato esperado: progress/<clientId>/<filename>
+  const parts = key.split('/');
+  const targetClientId = parts[1];
+  if (!targetClientId || parts.length < 3) {
+    return NextResponse.json({ error: 'Ruta de archivo incompleta.' }, { status: 400 });
+  }
+
+  // Validar Regla #12 y #13: dueño del dato o profesional con vínculo/consentimiento
+  if (targetClientId !== user.id) {
+    const { data: hasConsent } = await supabase.rpc('has_sharing_consent', {
+      p_client_id: targetClientId,
+      p_professional_id: user.id,
+      p_scope: 'anthropometry',
+    });
+
+    const { data: hasTrainingLink } = await supabase.rpc('has_active_link', {
+      p_client_id: targetClientId,
+      p_professional_id: user.id,
+      p_discipline: 'training',
+    });
+
+    const authorized = method === 'PUT' ? Boolean(hasTrainingLink) : Boolean(hasConsent || hasTrainingLink);
+    if (!authorized) {
+      return NextResponse.json(
+        { error: 'Sin permiso para acceder a este archivo privado.' },
+        { status: 403 }
+      );
+    }
+  }
+
+  if (
+    !process.env.R2_ACCOUNT_ID ||
+    !process.env.R2_ACCESS_KEY_ID ||
+    !process.env.R2_SECRET_ACCESS_KEY
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          'Cloudflare R2 aún no está configurado en variables de entorno (.env.local).',
+      },
+      { status: 503 }
+    );
+  }
+
+  const url = await createR2PresignedUrl({
+    key,
+    method,
+    bucketType: 'private',
+    expiresInSeconds: 300,
+  });
+
+  return NextResponse.json({ url });
+}

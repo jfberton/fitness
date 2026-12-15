@@ -83,3 +83,26 @@ Registro cronológico de avances, decisiones y estado de cada sprint.
   - `docs/04_ROADMAP.md`, `docs/00_BITACORA.md`
 - **Mensaje de commit sugerido:** `feat(sprint-1.2): add invitations flow, trainer/nutritionist portfolio panels, and Rule #13 consent matrix`
 - **Bloqueos / Pendientes:** Ninguno. Listo para iniciar Sprint 1.3 (Módulo Entrenadores `coaching`).
+
+---
+
+## Entrada #004 — 2026-12-14 (Sprint 1.3: Módulo Entrenadores `coaching` + Catálogo RepDB)
+
+- **Fecha:** 2026-12-14
+- **Sprint:** Fase 1 — Sprint 1.3 (Módulo Entrenadores `coaching`)
+- **Resumen técnico:**
+  - Creada y validada con `pgsql-parser` (6 sentencias válidas) la migración `supabase/migrations/0004_coaching_repdb_catalog.sql`: enriquecimiento de `public.exercises` (`slug`, `body_part`, `primary_muscles`, `secondary_muscles`, `difficulty`, `category`, `is_bodyweight`, `is_unilateral`, `met`, `instructions_list`, `tips`, `start_image_key`, `peak_image_key`, `external_video_url`) y políticas `UPDATE`/`DELETE` en `physical_assessments`.
+  - Creado script `scripts/generate_repdb_seed.mjs` respetando la licencia RepDB Free Tier v1.0 (excluyendo `premium-samples/`, sin commitear el dataset ni `.webp` en Git mediante `.gitignore`, e incluyendo atribución visible `Exercise data by RepDB (repdb.co)`). Generado `supabase/seed_repdb_exercises.sql` (708 ejercicios validados con `pgsql-parser`) y sincronizadas 1,231 imágenes `flat/*.webp` en `public/exercises/flat/`.
+  - Implementado helper `getExerciseImageUrl()` y endpoint `POST /api/storage/presign` para URLs firmadas privadas en Cloudflare R2 (Regla #12 y #13).
+  - Implementado módulo completo `src/modules/coaching/` (`types.ts`, `queries.ts`, `actions.ts`, `index.ts`) con CRUD de ejercicios propios, programas/rutinas, ejecución de sesiones (`logged_sets` JSONB) y evaluaciones físicas.
+  - Construidas las interfaces UI con visor animado `ExerciseAnimator.tsx` (`start` <-> `peak` en loop): `/app/trainer/exercises`, `/app/trainer/routines`, `/app/trainer/assessments` y `/app/client/training` (mobile-first).
+  - Verificación de tipos (`npx tsc --noEmit`) y build de producción (`npm run build`) ejecutadas con 0 errores (20 rutas generadas).
+- **Archivos creados/modificados:**
+  - `supabase/migrations/0004_coaching_repdb_catalog.sql`, `scripts/generate_repdb_seed.mjs`, `.gitignore`
+  - `src/lib/storage/r2.ts`, `src/app/api/storage/presign/route.ts`, `src/lib/i18n/es.ts`
+  - `src/modules/coaching/types.ts`, `src/modules/coaching/queries.ts`, `src/modules/coaching/actions.ts`, `src/modules/coaching/index.ts`
+  - `src/components/coaching/ExerciseAnimator.tsx`, `src/components/coaching/ExerciseLibraryPanel.tsx`, `src/components/coaching/RoutineBuilderPanel.tsx`, `src/components/coaching/AssessmentsPanel.tsx`, `src/components/coaching/ClientTrainingPanel.tsx`
+  - `src/app/app/trainer/exercises/page.tsx`, `src/app/app/trainer/routines/page.tsx`, `src/app/app/trainer/assessments/page.tsx`, `src/app/app/client/training/page.tsx`
+  - `docs/04_ROADMAP.md`, `docs/00_BITACORA.md`
+- **Mensaje de commit sugerido:** `feat(sprint-1.3): add coaching module, RepDB 708-exercise catalog, routine builder, client logger and assessments`
+- **Bloqueos / Pendientes:** Ejecutar `0004_coaching_repdb_catalog.sql` y `seed_repdb_exercises.sql` en Supabase SQL Editor. Listo para iniciar Sprint 1.4 (Módulo Nutriólogos `nutrition`).

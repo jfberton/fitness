@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local exercise media assets (served from R2 in prod; not redistributed in git)
+/public/exercises/
+/supabase/seed_repdb_exercises.sql

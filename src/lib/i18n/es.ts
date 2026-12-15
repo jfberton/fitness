@@ -72,8 +72,9 @@ export const es = {
       trainer: [
         { key: 'overview', label: 'Resumen', href: '/app' },
         { key: 'clients', label: 'Clientes', href: '/app/trainer/clients' },
-        { key: 'routines', label: 'Rutinas', href: '/app/routines' },
-        { key: 'exercises', label: 'Biblioteca de Ejercicios', href: '/app/exercises' },
+        { key: 'routines', label: 'Rutinas', href: '/app/trainer/routines' },
+        { key: 'exercises', label: 'Biblioteca de Ejercicios', href: '/app/trainer/exercises' },
+        { key: 'assessments', label: 'Evaluaciones', href: '/app/trainer/assessments' },
         { key: 'payments', label: 'Pagos', href: '/app/payments' },
       ],
       nutritionist: [
@@ -85,7 +86,7 @@ export const es = {
       ],
       client: [
         { key: 'home', label: 'Inicio', href: '/app' },
-        { key: 'training', label: 'Entreno', href: '/app/training' },
+        { key: 'training', label: 'Entreno', href: '/app/client/training' },
         { key: 'nutrition', label: 'Nutrición', href: '/app/nutrition' },
         { key: 'privacy', label: 'Privacidad', href: '/app/client/privacy' },
         { key: 'payments', label: 'Pagos', href: '/app/payments' },

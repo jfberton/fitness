@@ -26,10 +26,10 @@
 - [x] Motor UI y API de `data_sharing_consents` (autorizar y revocar por módulo: antropometría, rutinas, planes nutricionales, notas clínicas)
 
 ### Sprint 1.3: Módulo Entrenadores (`coaching`)
-- [ ] Biblioteca de ejercicios (catálogo base + creación personalizada + media en R2)
-- [ ] Constructor de programas y rutinas (`workout_programs`, `workout_routines`, `routine_exercises`)
-- [ ] Vista mobile-first de ejecución de entrenamiento para el alumno (series, reps, peso, RIR/RPE)
-- [ ] Registro de evaluaciones físicas y fotos de progreso con URLs firmadas
+- [x] Biblioteca de ejercicios (catálogo base + creación personalizada + media en R2)
+- [x] Constructor de programas y rutinas (`workout_programs`, `workout_routines`, `routine_exercises`)
+- [x] Vista mobile-first de ejecución de entrenamiento para el alumno (series, reps, peso, RIR/RPE)
+- [x] Registro de evaluaciones físicas y fotos de progreso con URLs firmadas
 
 ### Sprint 1.4: Módulo Nutriólogos (`nutrition`)
 - [ ] Biblioteca de alimentos, equivalentes y recetas
