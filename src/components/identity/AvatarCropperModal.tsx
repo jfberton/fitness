@@ -3,12 +3,17 @@
 import { useEffect, useRef, useState } from 'react';
 
 const VIEWPORT_SIZE = 240;
-const OUTPUT_SIZE = 512;
+const OUTPUT_SIZE = 320;
 
 interface AvatarCropperModalProps {
   imageSrc: string;
   onCancel: () => void;
-  onConfirm: (result: { blob: Blob; previewDataUrl: string }) => void;
+  onConfirm: (result: {
+    blob: Blob;
+    contentType: string;
+    extension: 'webp' | 'jpg';
+    previewDataUrl: string;
+  }) => void;
 }
 
 export function AvatarCropperModal({
@@ -115,15 +120,37 @@ export function AvatarCropperModal({
     ctx.fillRect(0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
     ctx.drawImage(img, drawX, drawY, drawW, drawH);
 
-    const previewDataUrl = canvas.toDataURL('image/jpeg', 0.9);
     canvas.toBlob(
-      (blob) => {
-        setIsExporting(false);
-        if (!blob) return;
-        onConfirm({ blob, previewDataUrl });
+      (webpBlob) => {
+        if (webpBlob && webpBlob.type === 'image/webp') {
+          const previewDataUrl = canvas.toDataURL('image/webp', 0.82);
+          setIsExporting(false);
+          onConfirm({
+            blob: webpBlob,
+            contentType: 'image/webp',
+            extension: 'webp',
+            previewDataUrl,
+          });
+          return;
+        }
+        canvas.toBlob(
+          (jpgBlob) => {
+            setIsExporting(false);
+            if (!jpgBlob) return;
+            const previewDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            onConfirm({
+              blob: jpgBlob,
+              contentType: 'image/jpeg',
+              extension: 'jpg',
+              previewDataUrl,
+            });
+          },
+          'image/jpeg',
+          0.85
+        );
       },
-      'image/jpeg',
-      0.9
+      'image/webp',
+      0.82
     );
   };
 

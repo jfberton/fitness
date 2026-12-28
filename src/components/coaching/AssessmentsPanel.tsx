@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition } from 'react';
 import { SketchNotebook } from '@/components/sketch/SketchIllustrations';
+import { compressImageForUpload } from '@/lib/storage/image-compress';
 import {
   createPhysicalAssessmentAction,
   deletePhysicalAssessmentAction,
@@ -44,12 +45,17 @@ export function AssessmentsPanel({
 
   async function handlePhotoUpload(file: File | undefined) {
     if (!file || !selectedClientId) return;
-    setUploadStatus('Solicitando URL firmada...');
-
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const targetKey = `progress/${selectedClientId}/${Date.now()}-${safeName}`;
+    setUploadStatus('Optimizando imagen a WebP...');
 
     try {
+      const compressed = await compressImageForUpload(file, {
+        maxDimension: 1280,
+        quality: 0.82,
+      });
+      const sizeKb = Math.max(1, Math.round(compressed.blob.size / 1024));
+      const targetKey = `progress/${selectedClientId}/${Date.now()}.${compressed.extension}`;
+
+      setUploadStatus(`Solicitando URL firmada (${sizeKb} KB)...`);
       const res = await fetch('/api/storage/presign', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -64,8 +70,8 @@ export function AssessmentsPanel({
 
       const uploadRes = await fetch(data.url, {
         method: 'PUT',
-        body: file,
-        headers: { 'Content-Type': file.type || 'application/octet-stream' },
+        body: compressed.blob,
+        headers: { 'Content-Type': compressed.contentType },
       });
 
       if (!uploadRes.ok) {
@@ -74,9 +80,11 @@ export function AssessmentsPanel({
       }
 
       setPhotoKey(targetKey);
-      setUploadStatus('Foto cifrada y lista para guardar en la evaluación.');
+      setUploadStatus(
+        `Foto optimizada (${sizeKb} KB, ${compressed.extension.toUpperCase()}) y lista para guardar.`
+      );
     } catch {
-      setUploadStatus('No se pudo conectar con el servicio de almacenamiento.');
+      setUploadStatus('No se pudo procesar o subir la imagen.');
     }
   }
 

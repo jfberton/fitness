@@ -285,3 +285,22 @@ Registro cronológico de avances, decisiones y estado de cada sprint.
   - `.env.example`, `docs/03_BASE_DE_DATOS.md`, `docs/05_GUIA_DE_PRUEBAS_QA.md`, `docs/00_BITACORA.md`
 - **Mensaje de commit sugerido:** `feat(storage): add Supabase Storage + R2 abstraction, bucket/RLS migration 0009, ADR-004, hipCm form fix and QA updates`
 - **Bloqueos / Pendientes:** Ejecutar `supabase/migrations/0009_supabase_storage_buckets.sql` en Supabase SQL Editor, probar subida de avatar y foto de progreso con Supabase Storage, y luego cargar el catálogo RepDB (708 ejercicios + `.webp`).
+
+---
+
+## Entrada #013 — 2026-12-28 (Sprint 1.6: Compresión WebP client-side + upsert en avatares)
+
+- **Fecha:** 2026-12-28
+- **Sprint:** Fase 1 — Sprint 1.6 (Auditoría QA y Despliegue MVP)
+- **Resumen técnico:**
+  - Creado `src/lib/storage/image-compress.ts` (`compressImageForUpload`) sin dependencias externas para redimensionar y comprimir imágenes en el navegador a **WebP** (con fallback JPEG).
+  - Optimizado `AvatarCropperModal.tsx` a `320×320` WebP (`0.82`, ~12–20 KB por avatar) y cambiado `ProfileSettingsPanel.tsx` a clave determinista `avatars/<userId>/avatar.<ext>` junto con `{ upsert: true }` en `createSignedUploadUrl` (`src/lib/storage/index.ts`) para sobrescribir el avatar anterior sin dejar archivos huérfanos.
+  - Integrada compresión WebP (`maxDimension: 1280`, `quality: 0.82`) antes de subir fotos de progreso en `AssessmentsPanel.tsx`.
+  - Mostrado el tamaño final optimizado en KB tras procesar/subir tanto avatar como foto de progreso.
+- **Archivos creados/modificados:**
+  - `src/lib/storage/image-compress.ts` (nuevo)
+  - `src/lib/storage/index.ts`
+  - `src/components/identity/AvatarCropperModal.tsx`, `src/components/identity/ProfileSettingsPanel.tsx`, `src/components/coaching/AssessmentsPanel.tsx`
+  - `docs/00_BITACORA.md`
+- **Mensaje de commit sugerido:** `perf(storage): compress avatars and progress photos to WebP client-side with upsert overwrite`
+- **Bloqueos / Pendientes:** Probar subida de avatar y foto de progreso en producción y continuar con la carga del catálogo RepDB (`fitness-public-media`).

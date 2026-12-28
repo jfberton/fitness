@@ -66,7 +66,7 @@ export async function createPrivateSignedUrl({
   if (method === 'PUT') {
     const { data, error } = await supabase.storage
       .from(bucket)
-      .createSignedUploadUrl(cleanKey);
+      .createSignedUploadUrl(cleanKey, { upsert: true });
 
     if (error || !data?.signedUrl) {
       throw new Error(error?.message ?? 'No se pudo generar la URL firmada de carga.');

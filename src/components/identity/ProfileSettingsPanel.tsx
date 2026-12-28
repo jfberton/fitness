@@ -111,16 +111,21 @@ export function ProfileSettingsPanel({
 
   async function handleConfirmCrop({
     blob,
+    contentType,
+    extension,
     previewDataUrl,
   }: {
     blob: Blob;
+    contentType: string;
+    extension: 'webp' | 'jpg';
     previewDataUrl: string;
   }) {
     setCropperSrc(null);
     setAvatarPreviewUrl(previewDataUrl);
     setUploadIsError(false);
-    setUploadStatus('Subiendo foto de perfil...');
-    const targetKey = `avatars/${userId}/${Date.now()}-avatar.jpg`;
+    const sizeKb = Math.max(1, Math.round(blob.size / 1024));
+    setUploadStatus(`Subiendo foto optimizada (${sizeKb} KB)...`);
+    const targetKey = `avatars/${userId}/avatar.${extension}`;
 
     try {
       const res = await fetch('/api/storage/presign', {
@@ -134,8 +139,8 @@ export function ProfileSettingsPanel({
         setUploadIsError(true);
         setUploadStatus(
           data.error
-            ? `${data.error} Vista previa aplicada localmente; cuando R2 esté configurado se guardará en la nube.`
-            : 'R2 no está configurado aún. Vista previa aplicada localmente.'
+            ? `${data.error} Vista previa aplicada localmente (${sizeKb} KB).`
+            : 'El almacenamiento aún no está configurado.'
         );
         return;
       }
@@ -143,18 +148,20 @@ export function ProfileSettingsPanel({
       const uploadRes = await fetch(data.url, {
         method: 'PUT',
         body: blob,
-        headers: { 'Content-Type': 'image/jpeg' },
+        headers: { 'Content-Type': contentType },
       });
 
       if (!uploadRes.ok) {
         setUploadIsError(true);
-        setUploadStatus('Error al subir la foto de perfil a R2.');
+        setUploadStatus('Error al subir la foto de perfil.');
         return;
       }
 
       setAvatarKey(targetKey);
       setUploadIsError(false);
-      setUploadStatus('Foto recortada y subida. Haz clic en "Guardar perfil" para aplicarla.');
+      setUploadStatus(
+        `Foto optimizada (${sizeKb} KB, ${extension.toUpperCase()}) y subida. Haz clic en "Guardar perfil" para aplicarla.`
+      );
     } catch {
       setUploadIsError(true);
       setUploadStatus('No se pudo conectar con el servicio de almacenamiento.');
