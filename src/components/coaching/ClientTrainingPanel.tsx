@@ -59,6 +59,7 @@ export function ClientTrainingPanel({
     buildInitialSets(selectedRoutine)
   );
   const [expandedExId, setExpandedExId] = useState<string | null>(null);
+  const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
 
   const [sessionState, sessionAction, isLoggingSession] = useActionState(
     logWorkoutSessionAction,
@@ -387,26 +388,83 @@ export function ClientTrainingPanel({
             </div>
           ) : (
             <div className="divide-y divide-stone-200">
-              {sessions.map((s) => (
-                <div key={s.id} className="p-4 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <p className="font-bold text-sm text-stone-900">
-                      {s.routineTitle ?? 'Sesión'}
-                    </p>
-                    <span className="text-xs text-stone-500">
-                      {new Date(s.performedAt).toLocaleDateString('es-MX')}
-                    </span>
+              {sessions.map((s) => {
+                const isExpanded = expandedSessionId === s.id;
+                const groupedByExercise = s.loggedSets.reduce<
+                  Record<string, LoggedSetInput[]>
+                >((acc, setItem) => {
+                  const key = setItem.exerciseName || 'Ejercicio';
+                  if (!acc[key]) acc[key] = [];
+                  acc[key].push(setItem);
+                  return acc;
+                }, {});
+
+                return (
+                  <div key={s.id} className="p-4 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-bold text-sm text-stone-900">
+                          {s.routineTitle ?? 'Sesión'}
+                        </p>
+                        <p className="text-xs text-stone-600">
+                          {s.loggedSets.length} series registradas
+                          {s.durationMinutes ? ` • ${s.durationMinutes} min` : ''}
+                          {s.perceivedRpe ? ` • RPE ${s.perceivedRpe}` : ''}
+                        </p>
+                      </div>
+                      <div className="flex flex-col items-end gap-1.5 shrink-0">
+                        <span className="text-xs text-stone-500">
+                          {new Date(s.performedAt).toLocaleDateString('es-MX')}
+                        </span>
+                        {s.loggedSets.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setExpandedSessionId(isExpanded ? null : s.id)}
+                            className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:border-stone-900 cursor-pointer"
+                          >
+                            {isExpanded ? 'Ocultar detalle' : 'Ver detalle'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {s.clientNotes && (
+                      <p className="text-xs text-stone-500 italic">{s.clientNotes}</p>
+                    )}
+
+                    {isExpanded && (
+                      <div className="mt-2 space-y-2.5 rounded-xl border border-stone-200 bg-stone-50/80 p-3">
+                        {Object.entries(groupedByExercise).map(([exName, sets]) => (
+                          <div key={exName} className="space-y-1">
+                            <p className="text-xs font-bold text-stone-900">{exName}</p>
+                            <div className="grid gap-1 sm:grid-cols-2">
+                              {sets.map((st) => (
+                                <div
+                                  key={`${st.exerciseId}-${st.setNumber}`}
+                                  className="flex items-center justify-between rounded-lg bg-white border border-stone-200 px-2.5 py-1 text-[11px]"
+                                >
+                                  <span className="font-semibold text-stone-700">
+                                    Serie {st.setNumber}
+                                  </span>
+                                  <span className="text-stone-600">
+                                    {st.weightKg} kg × {st.reps} reps
+                                    {st.rir !== null && st.rir !== undefined
+                                      ? ` • RIR ${st.rir}`
+                                      : ''}
+                                    {st.rpe !== null && st.rpe !== undefined
+                                      ? ` • RPE ${st.rpe}`
+                                      : ''}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <p className="text-xs text-stone-600">
-                    {s.loggedSets.length} series registradas
-                    {s.durationMinutes ? ` • ${s.durationMinutes} min` : ''}
-                    {s.perceivedRpe ? ` • RPE ${s.perceivedRpe}` : ''}
-                  </p>
-                  {s.clientNotes && (
-                    <p className="text-xs text-stone-500 italic">{s.clientNotes}</p>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

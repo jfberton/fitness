@@ -159,7 +159,8 @@ export function ProfessionalBillingPanel({
                   className="rounded-2xl border-2 border-stone-900 bg-white p-4"
                 >
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">
-                    Cobrado en {sum.currencyCode} ({sum.count} pagos)
+                    Cobrado en {sum.currencyCode} ({sum.count}{' '}
+                    {sum.count === 1 ? 'pago' : 'pagos'})
                   </p>
                   <p className="mt-1 text-xl font-extrabold text-stone-900">
                     {formatMinorUnits(sum.totalNetMinor, sum.currencyCode)}

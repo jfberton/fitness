@@ -252,9 +252,14 @@ export function NutritionPlanBuilderPanel({
               <div className="flex items-start justify-between gap-3 border-b border-stone-200 pb-3">
                 <div>
                   <h2 className="text-lg font-bold text-stone-900">{selectedPlan.title}</h2>
-                  <p className="text-xs text-stone-500">
-                    Paciente: {selectedPlan.clientName}
-                  </p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                    <p className="text-xs text-stone-500">
+                      Paciente: {selectedPlan.clientName}
+                    </p>
+                    <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
+                      Guardado automático al añadir o quitar comidas
+                    </span>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -364,7 +369,7 @@ export function NutritionPlanBuilderPanel({
                   />
                   <input
                     name="unit"
-                    defaultValue="portion"
+                    defaultValue="porción"
                     className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs"
                     placeholder="Unidad (ej. porción, taza)"
                   />

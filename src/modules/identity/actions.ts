@@ -222,3 +222,159 @@ export async function switchContextAction(context: ActiveContext): Promise<void>
   revalidatePath('/app');
   redirect('/app');
 }
+
+export async function updateProfileAction(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const fullName = String(formData.get('fullName') ?? '').trim();
+  const alias = String(formData.get('alias') ?? '').trim() || null;
+  const countryCodeRaw = String(formData.get('countryCode') ?? '').trim().toUpperCase();
+  const currencyRaw = String(formData.get('preferredCurrency') ?? '').trim().toUpperCase();
+  const avatarR2Key = String(formData.get('avatarR2Key') ?? '').trim() || null;
+
+  if (!fullName) {
+    return { error: 'El nombre completo es obligatorio.' };
+  }
+  if (countryCodeRaw && !/^[A-Z]{2}$/.test(countryCodeRaw)) {
+    return { error: 'El código de país debe tener 2 letras (ej. MX, AR, US, ES).' };
+  }
+  if (currencyRaw && !/^[A-Z]{3}$/.test(currencyRaw)) {
+    return { error: 'La moneda debe tener 3 letras ISO 4217 (ej. USD, MXN, ARS, EUR).' };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+
+  const updatePayload: Record<string, string | null> = {
+    full_name: fullName,
+    alias,
+  };
+  if (countryCodeRaw) updatePayload.country_code = countryCodeRaw;
+  if (currencyRaw) updatePayload.preferred_currency = currencyRaw;
+  if (formData.has('avatarR2Key')) {
+    updatePayload.avatar_r2_key = avatarR2Key;
+  }
+
+  const { error } = await supabase
+    .from('profiles')
+    .update(updatePayload)
+    .eq('id', user.id);
+
+  if (error) {
+    return { error: `No se pudo actualizar tu perfil: ${error.message}` };
+  }
+
+  revalidatePath('/app/profile');
+  revalidatePath('/app');
+  return { message: 'Perfil actualizado correctamente.' };
+}
+
+export async function updatePasswordAction(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const newPassword = String(formData.get('newPassword') ?? '');
+  const confirmPassword = String(formData.get('confirmPassword') ?? '');
+
+  if (newPassword.length < 6) {
+    return { error: 'La nueva contraseña debe tener al menos 6 caracteres.' };
+  }
+  if (newPassword !== confirmPassword) {
+    return { error: 'Las contraseñas no coinciden.' };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+
+  if (error) {
+    return { error: `No se pudo cambiar la contraseña: ${error.message}` };
+  }
+
+  return { message: 'Contraseña actualizada correctamente.' };
+}
+
+export async function updateRolesAndProfessionalProfileAction(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const selectedRoles = formData
+    .getAll('roles')
+    .map((r) => String(r))
+    .filter(
+      (r): r is ActiveContext => r === 'client' || r === 'trainer' || r === 'nutritionist'
+    );
+
+  if (selectedRoles.length === 0) {
+    return { error: 'Debes mantener al menos un rol activo.' };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+
+  const roleRows = selectedRoles.map((role) => ({
+    user_id: user.id,
+    role,
+  }));
+
+  const { error: rolesError } = await supabase
+    .from('user_roles')
+    .upsert(roleRows, { onConflict: 'user_id,role' });
+
+  if (rolesError) {
+    return { error: `No se pudieron guardar los roles: ${rolesError.message}` };
+  }
+
+  const profRecords: Array<{
+    user_id: string;
+    discipline: 'trainer' | 'nutritionist';
+    headline: string | null;
+    license_number: string | null;
+    bio: string | null;
+  }> = [];
+
+  if (selectedRoles.includes('trainer')) {
+    profRecords.push({
+      user_id: user.id,
+      discipline: 'trainer',
+      headline: String(formData.get('trainerHeadline') ?? '').trim() || null,
+      license_number: String(formData.get('trainerLicense') ?? '').trim() || null,
+      bio: String(formData.get('trainerBio') ?? '').trim() || null,
+    });
+  }
+
+  if (selectedRoles.includes('nutritionist')) {
+    profRecords.push({
+      user_id: user.id,
+      discipline: 'nutritionist',
+      headline: String(formData.get('nutritionistHeadline') ?? '').trim() || null,
+      license_number: String(formData.get('nutritionistLicense') ?? '').trim() || null,
+      bio: String(formData.get('nutritionistBio') ?? '').trim() || null,
+    });
+  }
+
+  if (profRecords.length > 0) {
+    const { error: profError } = await supabase
+      .from('professional_profiles')
+      .upsert(profRecords, { onConflict: 'user_id,discipline' });
+
+    if (profError) {
+      return { error: `No se pudo guardar el perfil profesional: ${profError.message}` };
+    }
+  }
+
+  revalidatePath('/app/profile');
+  revalidatePath('/app');
+  return { message: 'Roles y perfil profesional guardados correctamente.' };
+}

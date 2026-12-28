@@ -121,6 +121,59 @@ export async function createWorkoutProgramAction(
   return { message: 'Programa creado correctamente.' };
 }
 
+export async function updateWorkoutProgramAction(
+  _prevState: CoachingActionState,
+  formData: FormData
+): Promise<CoachingActionState> {
+  const programId = String(formData.get('programId') ?? '').trim();
+  const title = String(formData.get('title') ?? '').trim();
+  const description = String(formData.get('description') ?? '').trim() || null;
+  const durationWeeks = parseOptionalNumber(formData.get('durationWeeks'));
+
+  if (!programId || !title) {
+    return { error: 'El título del programa es obligatorio.' };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+
+  const { error } = await supabase
+    .from('workout_programs')
+    .update({
+      title,
+      description,
+      duration_weeks: durationWeeks ? Math.max(1, Math.round(durationWeeks)) : null,
+    })
+    .eq('id', programId)
+    .eq('trainer_id', user.id);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath('/app/trainer/routines');
+  return { message: 'Programa actualizado correctamente.' };
+}
+
+export async function deleteWorkoutProgramAction(programId: string): Promise<void> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+
+  await supabase
+    .from('workout_programs')
+    .delete()
+    .eq('id', programId)
+    .eq('trainer_id', user.id);
+
+  revalidatePath('/app/trainer/routines');
+}
+
 export async function createWorkoutRoutineAction(
   _prevState: CoachingActionState,
   formData: FormData
@@ -308,4 +361,74 @@ export async function createPhysicalAssessmentAction(
   revalidatePath('/app/trainer/assessments');
   revalidatePath('/app/client/training');
   return { message: 'Evaluación física registrada correctamente.' };
+}
+
+export async function updatePhysicalAssessmentAction(
+  _prevState: CoachingActionState,
+  formData: FormData
+): Promise<CoachingActionState> {
+  const assessmentId = String(formData.get('assessmentId') ?? '').trim();
+  const assessedAt = String(formData.get('assessedAt') ?? '').trim();
+  const weightKg = parseOptionalNumber(formData.get('weightKg'));
+  const bodyFatPct = parseOptionalNumber(formData.get('bodyFatPct'));
+  const notes = String(formData.get('notes') ?? '').trim() || null;
+
+  if (!assessmentId) {
+    return { error: 'Evaluación no encontrada.' };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+
+  const measurements = {
+    waistCm: parseOptionalNumber(formData.get('waistCm')),
+    hipCm: parseOptionalNumber(formData.get('hipCm')),
+    chestCm: parseOptionalNumber(formData.get('chestCm')),
+    armCm: parseOptionalNumber(formData.get('armCm')),
+    thighCm: parseOptionalNumber(formData.get('thighCm')),
+  };
+
+  const payload: Record<string, unknown> = {
+    weight_kg: weightKg,
+    body_fat_pct: bodyFatPct,
+    measurements_json: measurements,
+    notes,
+  };
+  if (assessedAt) {
+    payload.assessed_at = assessedAt;
+  }
+
+  const { error } = await supabase
+    .from('physical_assessments')
+    .update(payload)
+    .eq('id', assessmentId)
+    .eq('assessed_by', user.id);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath('/app/trainer/assessments');
+  revalidatePath('/app/client/training');
+  return { message: 'Evaluación física actualizada correctamente.' };
+}
+
+export async function deletePhysicalAssessmentAction(assessmentId: string): Promise<void> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+
+  await supabase
+    .from('physical_assessments')
+    .delete()
+    .eq('id', assessmentId)
+    .eq('assessed_by', user.id);
+
+  revalidatePath('/app/trainer/assessments');
+  revalidatePath('/app/client/training');
 }

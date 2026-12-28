@@ -85,9 +85,14 @@ export function AppShell({
               </div>
             )}
 
-            <span className="hidden sm:inline text-xs font-medium text-stone-600">
-              {userName}
-            </span>
+            <Link
+              href="/app/profile"
+              className="rounded-lg border border-transparent px-2 py-1 text-xs font-medium text-stone-700 hover:border-stone-300 hover:bg-stone-50 hover:text-stone-900"
+              title="Mi perfil"
+            >
+              <span className="hidden sm:inline">{userName}</span>
+              <span className="sm:hidden">Perfil</span>
+            </Link>
 
             <form action={signOutAction}>
               <button

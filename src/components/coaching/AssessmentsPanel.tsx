@@ -1,9 +1,11 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useTransition } from 'react';
 import { SketchNotebook } from '@/components/sketch/SketchIllustrations';
 import {
   createPhysicalAssessmentAction,
+  deletePhysicalAssessmentAction,
+  updatePhysicalAssessmentAction,
   type CoachingActionState,
 } from '@/modules/coaching/actions';
 import type {
@@ -29,8 +31,14 @@ export function AssessmentsPanel({
   );
   const [photoKey, setPhotoKey] = useState('');
   const [uploadStatus, setUploadStatus] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [isMutating, startTransition] = useTransition();
   const [state, formAction, isPending] = useActionState(
     createPhysicalAssessmentAction,
+    initialState
+  );
+  const [editState, editAction, isUpdating] = useActionState(
+    updatePhysicalAssessmentAction,
     initialState
   );
 
@@ -237,37 +245,203 @@ export function AssessmentsPanel({
           </div>
         ) : (
           <div className="divide-y divide-stone-200">
-            {assessments.map((a) => (
-              <div key={a.id} className="p-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="font-semibold text-sm text-stone-900">
-                    {a.clientName ?? 'Cliente'} • {a.assessedAt}
-                  </p>
-                  <p className="text-xs text-stone-600">
-                    {a.weightKg !== null ? `Peso: ${a.weightKg} kg ` : ''}
-                    {a.bodyFatPct !== null ? `• Grasa: ${a.bodyFatPct}% ` : ''}
-                    {a.measurements.waistCm ? `• Cintura: ${a.measurements.waistCm} cm` : ''}
-                  </p>
-                  {a.notes && <p className="mt-0.5 text-xs text-stone-500">{a.notes}</p>}
-                </div>
+            {assessments.map((a) => {
+              const isEditing = editingId === a.id;
+              const canManage = a.assessedBy === currentUserId;
+              return (
+                <div key={a.id} className="p-4 space-y-2">
+                  {isEditing ? (
+                    <form
+                      action={async (fd) => {
+                        await editAction(fd);
+                        setEditingId(null);
+                      }}
+                      className="space-y-3 rounded-xl border border-stone-300 bg-stone-50/70 p-3"
+                    >
+                      <input type="hidden" name="assessmentId" value={a.id} />
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <div>
+                          <label className="block text-[10px] font-semibold text-stone-600">
+                            Fecha
+                          </label>
+                          <input
+                            name="assessedAt"
+                            type="date"
+                            defaultValue={a.assessedAt}
+                            className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-stone-600">
+                            Peso (kg)
+                          </label>
+                          <input
+                            name="weightKg"
+                            type="number"
+                            step="0.1"
+                            defaultValue={a.weightKg ?? ''}
+                            className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-stone-600">
+                            % Grasa
+                          </label>
+                          <input
+                            name="bodyFatPct"
+                            type="number"
+                            step="0.1"
+                            defaultValue={a.bodyFatPct ?? ''}
+                            className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-stone-600">
+                            Cintura (cm)
+                          </label>
+                          <input
+                            name="waistCm"
+                            type="number"
+                            step="0.5"
+                            defaultValue={a.measurements.waistCm ?? ''}
+                            className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-stone-600">
+                            Pecho (cm)
+                          </label>
+                          <input
+                            name="chestCm"
+                            type="number"
+                            step="0.5"
+                            defaultValue={a.measurements.chestCm ?? ''}
+                            className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-stone-600">
+                            Brazo (cm)
+                          </label>
+                          <input
+                            name="armCm"
+                            type="number"
+                            step="0.5"
+                            defaultValue={a.measurements.armCm ?? ''}
+                            className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-stone-600">
+                            Muslo (cm)
+                          </label>
+                          <input
+                            name="thighCm"
+                            type="number"
+                            step="0.5"
+                            defaultValue={a.measurements.thighCm ?? ''}
+                            className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-stone-600">
+                            Cadera (cm)
+                          </label>
+                          <input
+                            name="hipCm"
+                            type="number"
+                            step="0.5"
+                            defaultValue={a.measurements.hipCm ?? ''}
+                            className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-stone-600">
+                          Notas
+                        </label>
+                        <input
+                          name="notes"
+                          defaultValue={a.notes ?? ''}
+                          className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          type="submit"
+                          disabled={isUpdating}
+                          className="rounded-lg border border-stone-900 bg-stone-900 px-3 py-1 text-xs font-semibold text-white cursor-pointer"
+                        >
+                          {isUpdating ? 'Guardando...' : 'Guardar cambios'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="rounded-lg border border-stone-300 bg-white px-3 py-1 text-xs font-medium text-stone-700 cursor-pointer"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="font-semibold text-sm text-stone-900">
+                          {a.clientName ?? 'Cliente'} • {a.assessedAt}
+                        </p>
+                        <p className="text-xs text-stone-600">
+                          {a.weightKg !== null ? `Peso: ${a.weightKg} kg ` : ''}
+                          {a.bodyFatPct !== null ? `• Grasa: ${a.bodyFatPct}% ` : ''}
+                          {a.measurements.waistCm ? `• Cintura: ${a.measurements.waistCm} cm` : ''}
+                        </p>
+                        {a.notes && <p className="mt-0.5 text-xs text-stone-500">{a.notes}</p>}
+                      </div>
 
-                {a.signedPhotoUrls.length > 0 && (
-                  <div className="flex gap-2">
-                    {a.signedPhotoUrls.map((url, idx) => (
-                      <a
-                        key={idx}
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-medium text-stone-700 hover:border-stone-900"
-                      >
-                        Ver foto {idx + 1}
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {a.signedPhotoUrls.map((url, idx) => (
+                          <a
+                            key={idx}
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-medium text-stone-700 hover:border-stone-900"
+                          >
+                            Ver foto {idx + 1}
+                          </a>
+                        ))}
+                        {canManage && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setEditingId(a.id)}
+                              className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 hover:border-stone-900 cursor-pointer"
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isMutating}
+                              onClick={() =>
+                                startTransition(() => deletePhysicalAssessmentAction(a.id))
+                              }
+                              className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                            >
+                              Eliminar
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {editState.error && (
+              <p className="p-3 text-xs text-red-600">{editState.error}</p>
+            )}
+            {editState.message && (
+              <p className="p-3 text-xs text-emerald-700 font-semibold">{editState.message}</p>
+            )}
           </div>
         )}
       </div>

@@ -13,6 +13,7 @@ export type ActiveContext = 'trainer' | 'nutritionist' | 'client';
 export interface Profile {
   id: string;
   full_name: string;
+  alias?: string | null;
   avatar_r2_key: string | null;
   preferred_locale: string;
   country_code: string;

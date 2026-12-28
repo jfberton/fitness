@@ -1,6 +1,16 @@
 # 03. Diseño de Base de Datos (PostgreSQL / Supabase)
 
-El esquema de Fase 1 está definido en [0001_initial_schema.sql](file:///d:/Usuarios/JFBertoncini/Documentos/Desarrollo/Trabajos/Fitness/supabase/migrations/0001_initial_schema.sql) y aplica **Row Level Security (RLS)** obligatorio en todas las tablas.
+El esquema de Fase 1 está definido en las migraciones SQL `supabase/migrations/0001_initial_schema.sql` a `0008_profile_alias.sql` y aplica **Row Level Security (RLS)** obligatorio en todas las tablas.
+
+### Resumen de migraciones
+- `0001_initial_schema.sql` — Esquema base, funciones auxiliares y políticas RLS.
+- `0002_auth_trigger_and_rls_hardening.sql` — Trigger `handle_new_user()` y endurecimiento RLS en vínculos y pagos.
+- `0003_invitations_and_rls_cancel.sql` — Invitaciones por correo y RPCs `SECURITY DEFINER`.
+- `0004_coaching_repdb_catalog.sql` — Campos RepDB en `exercises` y políticas `UPDATE`/`DELETE` en `physical_assessments`.
+- `0005_nutrition_seed_and_rls.sql` — Hardening RLS en nutrición y catálogo global de 60 alimentos en español.
+- `0006_billing_rls_update.sql` — Políticas `UPDATE` en `payment_records` (solo `professional_id`).
+- `0007_grant_authenticated_privileges.sql` — Privilegios SQL base (`GRANT`) para el rol `authenticated` sobre `public` (manteniendo RLS activo).
+- `0008_profile_alias.sql` — Columna opcional `alias` en `public.profiles`.
 
 ---
 

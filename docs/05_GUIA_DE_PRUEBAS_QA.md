@@ -26,6 +26,7 @@
    - `supabase/migrations/0005_nutrition_seed_and_rls.sql` *(incluye catálogo base de 60 alimentos en español)*
    - `supabase/migrations/0006_billing_rls_update.sql`
    - `supabase/migrations/0007_grant_authenticated_privileges.sql`
+   - `supabase/migrations/0008_profile_alias.sql`
    - `supabase/seed_demo.sql` *(solo entorno de pruebas — crea/confirma los 4 usuarios demo de abajo)*
 2. **Variables de entorno en Cloudflare** (ver referencia en `.env.example`):
    - **Obligatorias:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` (URL real de despliegue en Cloudflare).
@@ -108,6 +109,17 @@ Definidos en `supabase/seed_demo.sql` (autocontenido e idempotente). **Contrase�
 - **Qué vas a ver:** Redirección automática hacia `/login`.
 - **Qué debería pasar:** Ninguna ruta bajo `/app/*` expone datos sin sesión activa.
 
+### QA-AUTH-06 — Mi Perfil (datos, alias, contraseña, foto y roles)
+- **Estado:** `[ ] Pendiente`
+- **Rol / Ruta:** Autenticado → `/app/profile` (desde el nombre de usuario o `Perfil` en la barra superior)
+- **Descripción y pasos:**
+  1. Hacer clic en tu nombre (o `Perfil` en móvil) en la barra superior para abrir `/app/profile`.
+  2. En **1. Datos personales**, editar `Alias / nombre corto`, `País` o `Moneda preferida` y guardar.
+  3. Probar cambiar contraseña en **2. Cambiar contraseña** (solo en una cuenta de prueba).
+  4. En **3. Roles activos y perfil profesional**, activar un rol adicional si falta o actualizar título/cédula/bio y guardar.
+- **Qué vas a ver:** 3 tarjetas claras (`Datos personales`, `Cambiar contraseña`, `Roles activos y perfil profesional`), estado `Activo` en roles ya asignados y mensajes de confirmación en verde.
+- **Qué debería pasar:** Los cambios persisten tras recargar (`F5`), los nuevos roles profesionales comienzan como no verificados (`unverified`), y si R2 no está configurado el resto del perfil se guarda sin bloqueo.
+
 ---
 
 ## 4. Bloque B — Rol Entrenador (`trainer`)
@@ -144,24 +156,26 @@ Usuario sugerido: `trainer.kinesis.demo@mailinator.com` (Carlos Entrenador).
 - **Qué debería pasar:** El ejercicio propio se persiste en `exercises`, aparece bajo `Solo míos`, y puede eliminarse sin afectar los ejercicios globales (si están cargados).
 
 ### QA-TRN-04 — Constructor de programas y rutinas
-- **Estado:** `[x] Verificada`
+- **Estado:** `[!] Pendiente de re-verificar`
 - **Rol / Ruta:** Entrenador → `/app/trainer/routines`
 - **Descripción y pasos:**
   1. Crear un programa opcional en `1. Nuevo Programa (opcional)` (ej. `Hipertrofia 8 semanas`, cliente `Diego Alumno` o plantilla general).
-  2. Crear una rutina asignada a `Diego Alumno`.
-  3. Seleccionar la rutina creada, buscar un ejercicio y agregarlo configurando series, reps objetivo, descanso y RIR/RPE.
-  4. Probar quitar un ejercicio o eliminar una rutina de prueba.
-- **Qué vas a ver:** Formularios claros para programa y rutina, selector de día (`Lunes`–`Domingo`), buscador de ejercicios y lista ordenada de ejercicios en la rutina seleccionada.
-- **Qué debería pasar:** Los datos persisten tras recargar (`F5`) y la rutina queda visible inmediatamente en la vista `Entreno` de **Diego Alumno** (`QA-CLI-01`).
+  2. Revisar la sección `Mis Programas`: probar `Filtrar rutinas`, `Editar` (cambiar título/semanas/notas) y `Eliminar` (sobre un programa de prueba).
+  3. Crear una rutina asignada a `Diego Alumno` (vinculada o no a un programa).
+  4. Seleccionar la rutina creada, buscar un ejercicio **por nombre o por parte del cuerpo** (ej. `piernas`, `pecho`) y agregarlo configurando series, reps objetivo, descanso y RIR/RPE.
+  5. Probar quitar un ejercicio o eliminar una rutina de prueba.
+- **Qué vas a ver:** Sección `Mis Programas` con contador de rutinas vinculadas y acciones (`Filtrar rutinas`, `Editar`, `Eliminar`), listado de `Mis Rutinas` con etiqueta del programa asociado y buscador que filtra por nombre y grupo muscular en español.
+- **Qué debería pasar:** Los datos persisten tras recargar (`F5`), borrar un programa no borra sus rutinas (`ON DELETE SET NULL`), y la rutina queda visible inmediatamente en la vista `Entreno` de **Diego Alumno** (`QA-CLI-01`).
 
-### QA-TRN-05 — Evaluaciones físicas y subida privada en R2
-- **Estado:** `[x] Verificada`
+### QA-TRN-05 — Evaluaciones físicas, edición/borrado y subida privada en R2
+- **Estado:** `[!] Pendiente de re-verificar`
 - **Rol / Ruta:** Entrenador → `/app/trainer/assessments`
 - **Descripción y pasos:**
   1. Seleccionar `Diego Alumno`, completar fecha, peso, % de grasa, cintura y notas, y guardar evaluación.
-  2. Si Cloudflare R2 está configurado, adjuntar una imagen de progreso antes de guardar.
-- **Qué vas a ver:** Formulario `Registrar nueva evaluación`, historial inferior con la evaluación guardada y mensaje de estado sobre URL firmada (`Solicitando URL firmada en Cloudflare R2...`).
-- **Qué debería pasar:** La evaluación queda guardada en `physical_assessments`. Con R2 configurado, la foto se sube mediante `POST /api/storage/presign` (URL firmada de corta duración, **Regla #12**); sin R2 configurado, muestra un error controlado sin romper el guardado de medidas sin foto.
+  2. Probar `Editar` sobre la evaluación guardada (modificar peso o notas y guardar cambios) y `Eliminar` sobre una evaluación de prueba.
+  3. Si Cloudflare R2 está configurado, adjuntar una imagen de progreso antes de guardar.
+- **Qué vas a ver:** Formulario `Registrar nueva evaluación`, historial inferior con botones `Editar` y `Eliminar` (en las evaluaciones creadas por el profesional actual) y mensaje de estado sobre URL firmada (`Solicitando URL firmada en Cloudflare R2...`).
+- **Qué debería pasar:** La evaluación se crea, actualiza y elimina en `physical_assessments`. Con R2 configurado, la foto se sube mediante `POST /api/storage/presign` (URL firmada de corta duración, **Regla #12**); sin R2 configurado, muestra un error controlado sin romper el guardado de medidas sin foto.
 
 ### QA-TRN-06 — Servicios libres y pagos externos (0% comisión)
 - **Estado:** `[x] Verificada`
@@ -209,23 +223,23 @@ Usuario sugerido: `nutri.kinesis.demo@mailinator.com` (Dra. Laura Nutrióloga).
 - **Qué debería pasar:** Los alimentos globales **no** muestran opción de borrado (ni permiten edición por RLS); los alimentos y recetas propios sí pueden crearse y eliminarse.
 
 ### QA-NUT-04 — Constructor de planes nutricionales y comidas
-- **Estado:** `[x] Verificada`
+- **Estado:** `[!] Pendiente de re-verificar`
 - **Rol / Ruta:** Nutriólogo → `/app/nutritionist/plans`
 - **Descripción y pasos:**
   1. Crear un plan nutricional asignado a `Diego Alumno` con metas de kcal y macros.
   2. Agregar al menos 2–3 alimentos o recetas en distintos tiempos de comida (ej. Desayuno, Almuerzo, Cena).
-  3. Observar cómo se actualizan las barras de progreso de calorías y macros en vivo.
-- **Qué vas a ver:** Formulario `Nuevo plan nutricional`, barras `MacroProgressBar` (`kcal`, proteínas, carbohidratos, grasas) y comidas agrupadas por tiempo.
-- **Qué debería pasar:** Persiste tras recargar y queda visible automáticamente como plan activo en `Nutrición` de **Diego Alumno** (`QA-CLI-02`).
+  3. Observar cómo se actualizan las barras de progreso de calorías y macros en vivo y confirmar que la unidad por defecto dice `porción`.
+- **Qué vas a ver:** Formulario `Nuevo plan nutricional`, insignia `Guardado automático al añadir o quitar comidas`, unidad por defecto `porción`, barras `MacroProgressBar` (`kcal`, proteínas, carbohidratos, grasas) y comidas agrupadas por tiempo.
+- **Qué debería pasar:** Cada comida se guarda automáticamente sin botón general extra, persiste tras recargar y queda visible como plan activo en `Nutrición` de **Diego Alumno** (`QA-CLI-02`).
 
 ### QA-NUT-05 — Evaluaciones nutricionales e historia clínica
-- **Estado:** `[x] Verificada`
+- **Estado:** `[!] Pendiente de re-verificar`
 - **Rol / Ruta:** Nutriólogo → `/app/nutritionist/assessments`
 - **Descripción y pasos:**
-  1. Seleccionar `Diego Alumno`, completar fecha, peso, estatura, cintura, historia dietética y notas clínicas.
-  2. Guardar la evaluación.
-- **Qué vas a ver:** Aviso verde explícito **Regla #13** indicando que `clinical_notes` es privado y solo visible para otros profesionales con consentimiento explícito del paciente, más el registro guardado debajo.
-- **Qué debería pasar:** Se guarda en `nutritional_assessments`. Carlos Entrenador **no** puede ver estas notas clínicas en la Vista 360° hasta que Diego active `clinical_notes` (`QA-MULTI-02`).
+  1. Seleccionar `Diego Alumno`, completar fecha, peso, estatura, cintura, historia dietética y notas clínicas, y guardar.
+  2. Probar `Editar` sobre la evaluación guardada (modificar peso/notas y guardar cambios) y `Eliminar` sobre una evaluación de prueba.
+- **Qué vas a ver:** Aviso verde explícito **Regla #13** indicando que `clinical_notes` es privado y solo visible para otros profesionales con consentimiento explícito del paciente, más el historial inferior con botones `Editar` y `Eliminar`.
+- **Qué debería pasar:** Se crea, edita y elimina en `nutritional_assessments`. Carlos Entrenador **no** puede ver estas notas clínicas en la Vista 360° hasta que Diego active `clinical_notes` (`QA-MULTI-02`).
 
 ### QA-NUT-06 — Servicios libres y pagos externos (0% comisión)
 - **Estado:** `[x] Verificada`
@@ -243,14 +257,14 @@ Usuario sugerido: `nutri.kinesis.demo@mailinator.com` (Dra. Laura Nutrióloga).
 Usuario sugerido: `alumno.kinesis.demo@mailinator.com` (Diego Alumno). Probar idealmente en tamaño de pantalla móvil (o DevTools responsive).
 
 ### QA-CLI-01 — Ejecución de entrenamiento y registro de progreso
-- **Estado:** `[x] Verificada`
+- **Estado:** `[!] Pendiente de re-verificar`
 - **Rol / Ruta:** Alumno → `/app/client/training`
 - **Descripción y pasos:**
   1. Abrir la pestaña `Entrenar`, seleccionar la rutina asignada por Carlos (`QA-TRN-04`).
   2. Editar repeticiones, peso (kg), RIR y RPE de las series, y guardar la sesión.
-  3. Revisar pestaña `Historial` y pestaña `Progreso` (y registrar una autoevaluación física si aplica).
-- **Qué vas a ver:** Interfaz mobile-first con 3 pestañas (`Entrenar`, `Historial`, `Progreso`), campos cómodos para cargar pesos/reps y expansión de ejercicios. Si hay ejercicios RepDB, se muestra la atribución `Exercise data by RepDB (repdb.co)`.
-- **Qué debería pasar:** La sesión queda guardada en `workout_sessions`, aparece en `Historial` con sus series y se refleja en la Vista 360° si corresponde (**Regla #13**).
+  3. Ir a `Historial`, hacer clic en `Ver detalle` en la sesión y revisar el desglose por ejercicio y serie; luego revisar `Progreso`.
+- **Qué vas a ver:** Interfaz mobile-first con 3 pestañas (`Entrenar`, `Historial`, `Progreso`), botón `Ver detalle` / `Ocultar detalle` en cada sesión del historial mostrando cada ejercicio con sus series (`kg × reps`, `RIR`/`RPE`). Si hay ejercicios RepDB, se muestra la atribución `Exercise data by RepDB (repdb.co)`.
+- **Qué debería pasar:** La sesión queda guardada en `workout_sessions`, aparece en `Historial` con el detalle expandible completo y se refleja en la Vista 360° si corresponde (**Regla #13**).
 
 ### QA-CLI-02 — Plan nutricional, equivalentes y lista de súper
 - **Estado:** `[x] Verificada`

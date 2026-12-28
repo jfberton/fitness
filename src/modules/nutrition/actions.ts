@@ -309,3 +309,66 @@ export async function createNutritionalAssessmentAction(
   revalidatePath('/app/nutritionist/assessments');
   return { message: 'Evaluación nutricional registrada.' };
 }
+
+export async function updateNutritionalAssessmentAction(
+  _prevState: NutritionActionState,
+  formData: FormData
+): Promise<NutritionActionState> {
+  const assessmentId = String(formData.get('assessmentId') ?? '').trim();
+  const assessedAt = String(formData.get('assessedAt') ?? '').trim();
+  const dietaryHistory = String(formData.get('dietaryHistory') ?? '').trim() || null;
+  const clinicalNotes = String(formData.get('clinicalNotes') ?? '').trim() || null;
+
+  if (!assessmentId) {
+    return { error: 'Evaluación no encontrada.' };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+
+  const payload: Record<string, unknown> = {
+    anthropometry_json: {
+      weightKg: parseOptionalNumber(formData.get('weightKg')),
+      heightCm: parseOptionalNumber(formData.get('heightCm')),
+      waistCm: parseOptionalNumber(formData.get('waistCm')),
+      bodyFatPct: parseOptionalNumber(formData.get('bodyFatPct')),
+    },
+    dietary_history: dietaryHistory,
+    clinical_notes: clinicalNotes,
+  };
+  if (assessedAt) {
+    payload.assessed_at = assessedAt;
+  }
+
+  const { error } = await supabase
+    .from('nutritional_assessments')
+    .update(payload)
+    .eq('id', assessmentId)
+    .eq('nutritionist_id', user.id);
+
+  if (error) return { error: error.message };
+
+  revalidatePath('/app/nutritionist/assessments');
+  return { message: 'Evaluación nutricional actualizada.' };
+}
+
+export async function deleteNutritionalAssessmentAction(
+  assessmentId: string
+): Promise<void> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+
+  await supabase
+    .from('nutritional_assessments')
+    .delete()
+    .eq('id', assessmentId)
+    .eq('nutritionist_id', user.id);
+
+  revalidatePath('/app/nutritionist/assessments');
+}

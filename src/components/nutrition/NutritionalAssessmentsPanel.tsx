@@ -1,12 +1,14 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState, useTransition } from 'react';
 import {
   SketchNotebook,
   SketchShieldConsent,
 } from '@/components/sketch/SketchIllustrations';
 import {
   createNutritionalAssessmentAction,
+  deleteNutritionalAssessmentAction,
+  updateNutritionalAssessmentAction,
   type NutritionActionState,
 } from '@/modules/nutrition/actions';
 import type {
@@ -25,8 +27,14 @@ export function NutritionalAssessmentsPanel({
   activePatients,
   assessments,
 }: NutritionalAssessmentsPanelProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [isMutating, startTransition] = useTransition();
   const [state, formAction, isPending] = useActionState(
     createNutritionalAssessmentAction,
+    initialState
+  );
+  const [editState, editAction, isUpdating] = useActionState(
+    updateNutritionalAssessmentAction,
     initialState
   );
 
@@ -184,29 +192,176 @@ export function NutritionalAssessmentsPanel({
           </div>
         ) : (
           <div className="divide-y divide-stone-200">
-            {assessments.map((a) => (
-              <div key={a.id} className="p-4 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <p className="font-bold text-sm text-stone-900">
-                    {a.clientName ?? 'Paciente'} • {a.assessedAt}
-                  </p>
-                  <span className="text-xs text-stone-500">
-                    {a.anthropometry.weightKg ? `${a.anthropometry.weightKg} kg` : ''}
-                    {a.anthropometry.waistCm ? ` • Cintura ${a.anthropometry.waistCm} cm` : ''}
-                  </span>
+            {assessments.map((a) => {
+              const isEditing = editingId === a.id;
+              return (
+                <div key={a.id} className="p-4 space-y-2">
+                  {isEditing ? (
+                    <form
+                      action={async (fd) => {
+                        await editAction(fd);
+                        setEditingId(null);
+                      }}
+                      className="space-y-3 rounded-xl border border-stone-300 bg-stone-50/70 p-3"
+                    >
+                      <input type="hidden" name="assessmentId" value={a.id} />
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                        <div>
+                          <label className="block text-[10px] font-semibold text-stone-600">
+                            Fecha
+                          </label>
+                          <input
+                            name="assessedAt"
+                            type="date"
+                            defaultValue={a.assessedAt}
+                            className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-stone-600">
+                            Peso (kg)
+                          </label>
+                          <input
+                            name="weightKg"
+                            type="number"
+                            step="0.1"
+                            defaultValue={a.anthropometry.weightKg ?? ''}
+                            className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-stone-600">
+                            Estatura (cm)
+                          </label>
+                          <input
+                            name="heightCm"
+                            type="number"
+                            step="0.5"
+                            defaultValue={a.anthropometry.heightCm ?? ''}
+                            className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-stone-600">
+                            Cintura (cm)
+                          </label>
+                          <input
+                            name="waistCm"
+                            type="number"
+                            step="0.5"
+                            defaultValue={a.anthropometry.waistCm ?? ''}
+                            className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-stone-600">
+                            % Grasa
+                          </label>
+                          <input
+                            name="bodyFatPct"
+                            type="number"
+                            step="0.1"
+                            defaultValue={a.anthropometry.bodyFatPct ?? ''}
+                            className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <div>
+                          <label className="block text-[10px] font-semibold text-stone-600">
+                            Historia dietética
+                          </label>
+                          <textarea
+                            name="dietaryHistory"
+                            rows={2}
+                            defaultValue={a.dietaryHistory ?? ''}
+                            className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-stone-600">
+                            Notas clínicas
+                          </label>
+                          <textarea
+                            name="clinicalNotes"
+                            rows={2}
+                            defaultValue={a.clinicalNotes ?? ''}
+                            className="mt-0.5 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          type="submit"
+                          disabled={isUpdating}
+                          className="rounded-lg border border-stone-900 bg-stone-900 px-3 py-1 text-xs font-semibold text-white cursor-pointer"
+                        >
+                          {isUpdating ? 'Guardando...' : 'Guardar cambios'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="rounded-lg border border-stone-300 bg-white px-3 py-1 text-xs font-medium text-stone-700 cursor-pointer"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <p className="font-bold text-sm text-stone-900">
+                            {a.clientName ?? 'Paciente'} • {a.assessedAt}
+                          </p>
+                          <span className="text-xs text-stone-500">
+                            {a.anthropometry.weightKg ? `${a.anthropometry.weightKg} kg` : ''}
+                            {a.anthropometry.waistCm
+                              ? ` • Cintura ${a.anthropometry.waistCm} cm`
+                              : ''}
+                          </span>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingId(a.id)}
+                            className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 hover:border-stone-900 cursor-pointer"
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isMutating}
+                            onClick={() =>
+                              startTransition(() => deleteNutritionalAssessmentAction(a.id))
+                            }
+                            className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                          >
+                            Eliminar
+                          </button>
+                        </div>
+                      </div>
+                      {a.dietaryHistory && (
+                        <p className="text-xs text-stone-700">
+                          <strong>Historia dietética:</strong> {a.dietaryHistory}
+                        </p>
+                      )}
+                      {a.clinicalNotes && (
+                        <p className="rounded-lg bg-emerald-50/70 px-2.5 py-1.5 text-xs text-emerald-950">
+                          <strong>Nota clínica:</strong> {a.clinicalNotes}
+                        </p>
+                      )}
+                    </>
+                  )}
                 </div>
-                {a.dietaryHistory && (
-                  <p className="text-xs text-stone-700">
-                    <strong>Historia dietética:</strong> {a.dietaryHistory}
-                  </p>
-                )}
-                {a.clinicalNotes && (
-                  <p className="rounded-lg bg-emerald-50/70 px-2.5 py-1.5 text-xs text-emerald-950">
-                    <strong>Nota clínica:</strong> {a.clinicalNotes}
-                  </p>
-                )}
-              </div>
-            ))}
+              );
+            })}
+            {editState.error && (
+              <p className="p-3 text-xs text-red-600">{editState.error}</p>
+            )}
+            {editState.message && (
+              <p className="p-3 text-xs text-emerald-700 font-semibold">{editState.message}</p>
+            )}
           </div>
         )}
       </div>

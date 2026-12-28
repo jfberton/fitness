@@ -1,39 +1,21 @@
+import Link from 'next/link';
 import { SketchNotebook } from '@/components/sketch/SketchIllustrations';
-import { es } from '@/lib/i18n/es';
 
-const SECTION_TITLES: Record<string, string> = {
-  clients: 'Clientes',
-  routines: 'Rutinas y Programas',
-  exercises: 'Biblioteca de Ejercicios',
-  patients: 'Pacientes',
-  'nutrition-plans': 'Planes Nutricionales',
-  foods: 'Alimentos y Recetas',
-  training: 'Mi Entrenamiento',
-  nutrition: 'Mi Nutrición y Lista de Súper',
-  privacy: 'Privacidad y Consentimientos Compartidos',
-  payments: 'Pagos Externos (0% Comisión)',
-};
-
-export default async function AppSectionPlaceholderPage({
-  params,
-}: {
-  params: Promise<{ slug: string[] }>;
-}) {
-  const { slug } = await params;
-  const key = slug[0] ?? '';
-  const title = SECTION_TITLES[key] ?? 'Sección en preparación';
-
+export default async function AppNotFoundFallbackPage() {
   return (
-    <div className="rounded-2xl border-2 border-dashed border-stone-300 bg-white p-8 text-center">
+    <div className="rounded-2xl border-2 border-stone-900 bg-white p-10 text-center shadow-[3px_3px_0px_#1c1917]">
       <SketchNotebook className="mx-auto h-12 w-12 text-stone-500" />
-      <span className="mt-3 inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">
-        {es.app.placeholderBadge}
-      </span>
-      <h1 className="mt-3 text-xl font-bold text-stone-900">{title}</h1>
-      <p className="mx-auto mt-2 max-w-md text-sm text-stone-600">
-        Esta vista ya cuenta con su ruta protegida y estructura modular lista para los próximos
-        sprints de la Fase 1.
+      <p className="mt-3 text-xs font-bold uppercase tracking-wider text-stone-500">404</p>
+      <h1 className="mt-1 text-xl font-bold text-stone-900">Página no encontrada</h1>
+      <p className="mx-auto mt-2 max-w-md text-xs text-stone-600">
+        La ruta que intentaste abrir no existe o fue movida.
       </p>
+      <Link
+        href="/app"
+        className="mt-5 inline-flex items-center rounded-xl border-2 border-stone-900 bg-amber-300 px-4 py-2 text-xs font-bold text-stone-900 shadow-[2px_2px_0px_#1c1917] hover:bg-amber-200"
+      >
+        Volver al inicio
+      </Link>
     </div>
   );
 }

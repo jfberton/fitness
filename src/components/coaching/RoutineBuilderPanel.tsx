@@ -7,8 +7,10 @@ import {
   addExerciseToRoutineAction,
   createWorkoutProgramAction,
   createWorkoutRoutineAction,
+  deleteWorkoutProgramAction,
   deleteWorkoutRoutineAction,
   removeRoutineExerciseAction,
+  updateWorkoutProgramAction,
   type CoachingActionState,
 } from '@/modules/coaching/actions';
 import type {
@@ -28,6 +30,19 @@ const DAY_NAMES: Record<number, string> = {
   7: 'Domingo',
 };
 
+const BODY_PART_SEARCH_LABELS: Record<string, string> = {
+  chest: 'pecho',
+  back: 'espalda',
+  shoulders: 'hombros',
+  upper_arms: 'brazos biceps triceps',
+  forearms: 'antebrazos',
+  core: 'core abdomen',
+  upper_legs: 'piernas cuadriceps femorales gluteos',
+  lower_legs: 'pantorrillas gemelos',
+  full_body: 'cuerpo completo',
+  cardio: 'cardio',
+};
+
 const initialState: CoachingActionState = {};
 
 interface RoutineBuilderPanelProps {
@@ -44,11 +59,17 @@ export function RoutineBuilderPanel({
   exerciseOptions,
 }: RoutineBuilderPanelProps) {
   const [selectedRoutineId, setSelectedRoutineId] = useState<string>(routines[0]?.id ?? '');
+  const [selectedProgramFilter, setSelectedProgramFilter] = useState<string>('all');
+  const [editingProgramId, setEditingProgramId] = useState<string | null>(null);
   const [exerciseSearch, setExerciseSearch] = useState('');
   const [isPending, startTransition] = useTransition();
 
   const [progState, progAction, isCreatingProg] = useActionState(
     createWorkoutProgramAction,
+    initialState
+  );
+  const [updateProgState, updateProgAction, isUpdatingProg] = useActionState(
+    updateWorkoutProgramAction,
     initialState
   );
   const [routineState, routineAction, isCreatingRoutine] = useActionState(
@@ -60,11 +81,33 @@ export function RoutineBuilderPanel({
     initialState
   );
 
+  const visibleRoutines =
+    selectedProgramFilter === 'all'
+      ? routines
+      : selectedProgramFilter === 'none'
+        ? routines.filter((r) => !r.programId)
+        : routines.filter((r) => r.programId === selectedProgramFilter);
+
   const selectedRoutine =
-    routines.find((r) => r.id === selectedRoutineId) ?? routines[0] ?? null;
+    visibleRoutines.find((r) => r.id === selectedRoutineId) ?? visibleRoutines[0] ?? null;
+
+  const normalizedQuery = exerciseSearch
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
 
   const filteredExercises = exerciseOptions
-    .filter((ex) => ex.name.toLowerCase().includes(exerciseSearch.trim().toLowerCase()))
+    .filter((ex) => {
+      if (!normalizedQuery) return true;
+      const bpLabel = ex.bodyPart ? (BODY_PART_SEARCH_LABELS[ex.bodyPart] ?? '') : '';
+      const mgLabel = ex.muscleGroup ? (BODY_PART_SEARCH_LABELS[ex.muscleGroup] ?? '') : '';
+      const haystack = `${ex.name} ${ex.muscleGroup ?? ''} ${ex.bodyPart ?? ''} ${bpLabel} ${mgLabel}`
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      return haystack.includes(normalizedQuery);
+    })
     .slice(0, 80);
 
   return (
@@ -191,25 +234,187 @@ export function RoutineBuilderPanel({
         </form>
       </div>
 
+      {/* Mis Programas (administración y filtro) */}
+      {programs.length > 0 && (
+        <section className="rounded-2xl border-2 border-stone-900 bg-white p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-stone-900">
+              Mis Programas ({programs.length})
+            </h2>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSelectedProgramFilter('all')}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                  selectedProgramFilter === 'all'
+                    ? 'bg-stone-900 text-white'
+                    : 'border border-stone-300 text-stone-600 hover:border-stone-900'
+                }`}
+              >
+                Todas ({routines.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedProgramFilter('none')}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                  selectedProgramFilter === 'none'
+                    ? 'bg-stone-900 text-white'
+                    : 'border border-stone-300 text-stone-600 hover:border-stone-900'
+                }`}
+              >
+                Sin programa ({routines.filter((r) => !r.programId).length})
+              </button>
+            </div>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            {programs.map((prog) => {
+              const linkedCount = routines.filter((r) => r.programId === prog.id).length;
+              const isEditing = editingProgramId === prog.id;
+              const isFiltered = selectedProgramFilter === prog.id;
+
+              return (
+                <div
+                  key={prog.id}
+                  className={`rounded-xl border p-3.5 space-y-2 ${
+                    isFiltered
+                      ? 'border-stone-900 bg-amber-50/60'
+                      : 'border-stone-200 bg-stone-50/50'
+                  }`}
+                >
+                  {isEditing ? (
+                    <form
+                      action={async (fd) => {
+                        await updateProgAction(fd);
+                        setEditingProgramId(null);
+                      }}
+                      className="space-y-2"
+                    >
+                      <input type="hidden" name="programId" value={prog.id} />
+                      <input
+                        name="title"
+                        required
+                        defaultValue={prog.title}
+                        className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-semibold"
+                      />
+                      <div className="flex gap-2">
+                        <input
+                          name="durationWeeks"
+                          type="number"
+                          min={1}
+                          defaultValue={prog.durationWeeks ?? ''}
+                          placeholder="Semanas"
+                          className="w-24 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
+                        />
+                        <input
+                          name="description"
+                          defaultValue={prog.description ?? ''}
+                          placeholder="Objetivo o notas..."
+                          className="flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          type="submit"
+                          disabled={isUpdatingProg}
+                          className="rounded-lg border border-stone-900 bg-stone-900 px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                        >
+                          {isUpdatingProg ? 'Guardando...' : 'Guardar'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingProgramId(null)}
+                          className="rounded-lg border border-stone-300 bg-white px-3 py-1 text-[11px] font-medium text-stone-700 cursor-pointer"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-bold text-sm text-stone-900">{prog.title}</p>
+                          <p className="text-[11px] text-stone-500">
+                            {prog.clientName ? `Cliente: ${prog.clientName}` : 'Plantilla general'}
+                            {prog.durationWeeks ? ` • ${prog.durationWeeks} sem.` : ''}
+                            {` • ${linkedCount} ${linkedCount === 1 ? 'rutina' : 'rutinas'}`}
+                          </p>
+                          {prog.description && (
+                            <p className="mt-1 text-xs text-stone-600">{prog.description}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedProgramFilter(isFiltered ? 'all' : prog.id)
+                          }
+                          className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:border-stone-900 cursor-pointer"
+                        >
+                          {isFiltered ? 'Ver todas' : 'Filtrar rutinas'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingProgramId(prog.id)}
+                          className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:border-stone-900 cursor-pointer"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => {
+                            if (selectedProgramFilter === prog.id) {
+                              setSelectedProgramFilter('all');
+                            }
+                            startTransition(() => deleteWorkoutProgramAction(prog.id));
+                          }}
+                          className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {updateProgState.error && (
+            <p className="text-xs text-red-600">{updateProgState.error}</p>
+          )}
+          {updateProgState.message && (
+            <p className="text-xs text-emerald-700">{updateProgState.message}</p>
+          )}
+        </section>
+      )}
+
       {/* Editor de Rutina Seleccionada */}
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Listado de rutinas */}
         <div className="lg:col-span-4 space-y-2">
           <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500">
-            Mis Rutinas ({routines.length})
+            Mis Rutinas ({visibleRoutines.length})
           </h2>
 
-          {routines.length === 0 ? (
+          {visibleRoutines.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-6 text-center">
               <SketchNotebook className="mx-auto h-10 w-10 text-stone-400" />
               <p className="mt-2 text-xs text-stone-500">
-                Crea tu primera rutina arriba para empezar a añadir ejercicios.
+                {routines.length === 0
+                  ? 'Crea tu primera rutina arriba para empezar a añadir ejercicios.'
+                  : 'No hay rutinas asociadas a este filtro de programa.'}
               </p>
             </div>
           ) : (
             <div className="space-y-2">
-              {routines.map((r) => {
+              {visibleRoutines.map((r) => {
                 const active = selectedRoutine?.id === r.id;
+                const progTitle = r.programId
+                  ? programs.find((p) => p.id === r.programId)?.title
+                  : null;
                 return (
                   <button
                     key={r.id}
@@ -231,6 +436,11 @@ export function RoutineBuilderPanel({
                       {r.clientName ? `Cliente: ${r.clientName}` : 'Plantilla reutilizable'}
                       {r.dayOfWeek ? ` • ${DAY_NAMES[r.dayOfWeek]}` : ''}
                     </p>
+                    {progTitle && (
+                      <p className="mt-0.5 text-[10px] font-medium text-amber-800">
+                        Programa: {progTitle}
+                      </p>
+                    )}
                   </button>
                 );
               })}
@@ -278,8 +488,8 @@ export function RoutineBuilderPanel({
                     type="search"
                     value={exerciseSearch}
                     onChange={(e) => setExerciseSearch(e.target.value)}
-                    placeholder="Filtrar ejercicio..."
-                    className="sm:w-52 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs outline-none focus:border-stone-900"
+                    placeholder="Buscar por nombre o músculo (ej. piernas)..."
+                    className="sm:w-64 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs outline-none focus:border-stone-900"
                   />
                   <select
                     name="exerciseId"

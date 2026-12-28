@@ -218,3 +218,28 @@ Registro cronológico de avances, decisiones y estado de cada sprint.
   - Pruebas QA pendientes (5/26): `QA-AUTH-02`, `QA-AUTH-04`, `QA-TRN-02`, `QA-NUT-02`, `QA-MULTI-04` (y sub-casos de R2/RepDB/Email).
   - Mejoras UX relevadas para priorizar con el cliente: pantalla `/app/profile` ("Mi Perfil"), administración de Programas en `/app/trainer/routines`, filtro por parte del cuerpo en buscador de ejercicios de Rutinas, editar/eliminar evaluaciones físicas y nutricionales en UI, detalle expandible en Historial de Entrenamiento del alumno, indicador de guardado automático + unidad `porción` en Planes Nutricionales, singular/plural `1 PAGO` en Pagos, y 404 limpio en `/app/[...slug]`.
   - Infraestructura opcional: carga de catálogo RepDB (708 ejercicios + R2 público), R2 privado para fotos de progreso y proveedor de correo real (`brevo`/`resend`).
+
+---
+
+## Entrada #010 — 2026-12-28 (Sprint 1.6: Implementación Bloque B de mejoras UX/funcionales)
+
+- **Fecha:** 2026-12-28
+- **Sprint:** Fase 1 — Sprint 1.6 (Auditoría QA y Despliegue MVP)
+- **Resumen técnico:**
+  - Creada migración `supabase/migrations/0008_profile_alias.sql` agregando columna opcional `alias` a `public.profiles`.
+  - Implementada pantalla **Mi Perfil** (`/app/profile` con `ProfileSettingsPanel.tsx` + acciones `updateProfileAction`, `updatePasswordAction`, `updateRolesAndProfessionalProfileAction` en `src/modules/identity/actions.ts`), permitiendo administrar nombre, alias, país, moneda preferida, foto de perfil (`avatar_r2_key` vía R2 opcional), cambio de contraseña y activación de roles/perfiles profesionales post-onboarding. Enlazada desde la cabecera de `AppShell.tsx`.
+  - Agregada administración de **Programas** (`Mis Programas`: filtrar rutinas asociadas, editar en línea y eliminar con `ON DELETE SET NULL`) y búsqueda de ejercicios por **nombre y parte del cuerpo/grupo muscular en español** (insensible a acentos) en `RoutineBuilderPanel.tsx` (`updateWorkoutProgramAction`, `deleteWorkoutProgramAction`).
+  - Agregados controles de **Editar** y **Eliminar** en Evaluaciones Físicas (`AssessmentsPanel.tsx` + `updatePhysicalAssessmentAction` / `deletePhysicalAssessmentAction`) y Evaluaciones Nutricionales (`NutritionalAssessmentsPanel.tsx` + `updateNutritionalAssessmentAction` / `deleteNutritionalAssessmentAction`).
+  - Agregado detalle expandible (`Ver detalle` / `Ocultar detalle`) por ejercicio y serie (`kg × reps`, `RIR`/`RPE`) en el **Historial** de entrenamiento del alumno (`ClientTrainingPanel.tsx`).
+  - Pulido menor de UI, idioma y rutas: unidad por defecto `porción` + badge `"Guardado automático al añadir o quitar comidas"` en `NutritionPlanBuilderPanel.tsx`, pluralización `1 pago` / `N pagos` en `ProfessionalBillingPanel.tsx`, y pantalla `404 — Página no encontrada` en `src/app/app/[...slug]/page.tsx` eliminando el placeholder obsoleto.
+  - Actualizada `docs/03_BASE_DE_DATOS.md` (referencias `0001`–`0008`) y `docs/05_GUIA_DE_PRUEBAS_QA.md` (agregada `0008` y `QA-AUTH-06`; actualizadas y pasadas a `[!] Pendiente de re-verificar`: `QA-TRN-04`, `QA-TRN-05`, `QA-NUT-04`, `QA-NUT-05`, `QA-CLI-01`).
+- **Archivos creados/modificados:**
+  - `supabase/migrations/0008_profile_alias.sql` (nuevo)
+  - `src/components/identity/ProfileSettingsPanel.tsx` (nuevo), `src/app/app/profile/page.tsx` (nuevo)
+  - `src/modules/identity/types.ts`, `src/modules/identity/actions.ts`, `src/components/layout/AppShell.tsx`
+  - `src/modules/coaching/actions.ts`, `src/components/coaching/RoutineBuilderPanel.tsx`, `src/components/coaching/AssessmentsPanel.tsx`, `src/components/coaching/ClientTrainingPanel.tsx`
+  - `src/modules/nutrition/actions.ts`, `src/components/nutrition/NutritionalAssessmentsPanel.tsx`, `src/components/nutrition/NutritionPlanBuilderPanel.tsx`
+  - `src/components/billing/ProfessionalBillingPanel.tsx`, `src/app/app/[...slug]/page.tsx`
+  - `docs/03_BASE_DE_DATOS.md`, `docs/05_GUIA_DE_PRUEBAS_QA.md`, `docs/00_BITACORA.md`
+- **Mensaje de commit sugerido:** `feat(sprint-1.6): add /app/profile, program CRUD, body-part exercise filter, assessment edit/delete, session history details and UI polish`
+- **Bloqueos / Pendientes:** Ejecutar `supabase/migrations/0008_profile_alias.sql` en Supabase SQL Editor y re-verificar `QA-AUTH-06`, `QA-TRN-04`, `QA-TRN-05`, `QA-NUT-04`, `QA-NUT-05` y `QA-CLI-01` en Cloudflare (junto con las 5 pruebas aún pendientes).
