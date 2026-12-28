@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useRef, useState } from 'react';
+import { AvatarCropperModal } from '@/components/identity/AvatarCropperModal';
 import {
   updatePasswordAction,
   updateProfileAction,
@@ -44,6 +45,14 @@ interface ProfileSettingsPanelProps {
   profile: Profile;
   roles: SystemRole[];
   professionalProfiles: ProfessionalProfile[];
+  initialAvatarUrl?: string | null;
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export function ProfileSettingsPanel({
@@ -52,9 +61,14 @@ export function ProfileSettingsPanel({
   profile,
   roles,
   professionalProfiles,
+  initialAvatarUrl = null,
 }: ProfileSettingsPanelProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [avatarKey, setAvatarKey] = useState(profile.avatar_r2_key ?? '');
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(initialAvatarUrl);
+  const [cropperSrc, setCropperSrc] = useState<string | null>(null);
   const [uploadStatus, setUploadStatus] = useState('');
+  const [uploadIsError, setUploadIsError] = useState(false);
   const [selectedRoles, setSelectedRoles] = useState<ActiveContext[]>(() =>
     ROLE_OPTIONS.map((o) => o.role).filter((r) => roles.includes(r))
   );
@@ -81,11 +95,32 @@ export function ProfileSettingsPanel({
     );
   };
 
-  async function handleAvatarUpload(file: File | undefined) {
+  const openCropperForFile = (file: File | undefined) => {
     if (!file) return;
-    setUploadStatus('Solicitando URL firmada en Cloudflare R2...');
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const targetKey = `avatars/${userId}/${Date.now()}-${safeName}`;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setCropperSrc(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  async function handleConfirmCrop({
+    blob,
+    previewDataUrl,
+  }: {
+    blob: Blob;
+    previewDataUrl: string;
+  }) {
+    setCropperSrc(null);
+    setAvatarPreviewUrl(previewDataUrl);
+    setUploadIsError(false);
+    setUploadStatus('Subiendo foto de perfil...');
+    const targetKey = `avatars/${userId}/${Date.now()}-avatar.jpg`;
 
     try {
       const res = await fetch('/api/storage/presign', {
@@ -96,26 +131,32 @@ export function ProfileSettingsPanel({
 
       const data = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !data.url) {
+        setUploadIsError(true);
         setUploadStatus(
-          data.error ?? 'R2 no está configurado aún. Puedes guardar tu perfil sin foto.'
+          data.error
+            ? `${data.error} Vista previa aplicada localmente; cuando R2 esté configurado se guardará en la nube.`
+            : 'R2 no está configurado aún. Vista previa aplicada localmente.'
         );
         return;
       }
 
       const uploadRes = await fetch(data.url, {
         method: 'PUT',
-        body: file,
-        headers: { 'Content-Type': file.type || 'application/octet-stream' },
+        body: blob,
+        headers: { 'Content-Type': 'image/jpeg' },
       });
 
       if (!uploadRes.ok) {
+        setUploadIsError(true);
         setUploadStatus('Error al subir la foto de perfil a R2.');
         return;
       }
 
       setAvatarKey(targetKey);
-      setUploadStatus('Foto subida. Haz clic en "Guardar perfil" para aplicarla.');
+      setUploadIsError(false);
+      setUploadStatus('Foto recortada y subida. Haz clic en "Guardar perfil" para aplicarla.');
     } catch {
+      setUploadIsError(true);
       setUploadStatus('No se pudo conectar con el servicio de almacenamiento.');
     }
   }
@@ -140,6 +181,79 @@ export function ProfileSettingsPanel({
         </div>
 
         <input type="hidden" name="avatarR2Key" value={avatarKey} />
+
+        {/* Avatar circular con vista previa y editor de encuadre/zoom */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="group relative h-24 w-24 shrink-0 overflow-hidden rounded-full border-2 border-stone-900 bg-amber-100 shadow-[3px_3px_0px_#1c1917] cursor-pointer"
+            title="Cambiar foto de perfil"
+          >
+            {avatarPreviewUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={avatarPreviewUrl}
+                alt={profile.full_name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span className="flex h-full w-full items-center justify-center text-xl font-extrabold text-stone-800">
+                {getInitials(profile.alias || profile.full_name)}
+              </span>
+            )}
+            <span className="absolute inset-x-0 bottom-0 bg-stone-900/75 py-1 text-[10px] font-semibold text-white opacity-0 transition group-hover:opacity-100">
+              Cambiar
+            </span>
+          </button>
+
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold text-stone-800">Foto de perfil</p>
+            <p className="text-[11px] text-stone-500">
+              Haz clic en el círculo o en el botón para elegir una imagen y ajustar su zoom y
+              encuadre.
+            </p>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => openCropperForFile(e.target.files?.[0])}
+              className="hidden"
+            />
+            <div className="flex flex-wrap gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="rounded-lg border-2 border-stone-900 bg-amber-200 px-3 py-1 text-xs font-bold text-stone-900 hover:bg-amber-300 cursor-pointer"
+              >
+                {avatarPreviewUrl ? 'Cambiar foto' : 'Subir foto'}
+              </button>
+              {(avatarPreviewUrl || avatarKey) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAvatarPreviewUrl(null);
+                    setAvatarKey('');
+                    setUploadStatus('Foto quitada. Haz clic en "Guardar perfil" para confirmar.');
+                    setUploadIsError(false);
+                  }}
+                  className="rounded-lg border border-red-200 bg-white px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer"
+                >
+                  Quitar foto
+                </button>
+              )}
+            </div>
+            {uploadStatus && (
+              <p
+                className={`text-[11px] ${
+                  uploadIsError ? 'text-amber-800' : 'text-emerald-700'
+                }`}
+              >
+                {uploadStatus}
+              </p>
+            )}
+          </div>
+        </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
@@ -196,24 +310,6 @@ export function ProfileSettingsPanel({
               <option value="EUR">EUR (€ Euro)</option>
             </select>
           </div>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-stone-700">
-            Foto de perfil (R2 opcional)
-          </label>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => handleAvatarUpload(e.target.files?.[0])}
-            className="mt-1 block w-full text-xs text-stone-600 file:mr-3 file:rounded-lg file:border file:border-stone-300 file:bg-stone-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold"
-          />
-          {avatarKey && (
-            <p className="mt-1 text-[11px] text-emerald-700">
-              Clave de imagen configurada: <code>{avatarKey}</code>
-            </p>
-          )}
-          {uploadStatus && <p className="mt-1 text-[11px] text-stone-500">{uploadStatus}</p>}
         </div>
 
         {profileState.error && (
@@ -426,6 +522,14 @@ export function ProfileSettingsPanel({
           {isSavingRoles ? 'Guardando...' : 'Guardar roles y perfil profesional'}
         </button>
       </form>
+
+      {cropperSrc && (
+        <AvatarCropperModal
+          imageSrc={cropperSrc}
+          onCancel={() => setCropperSrc(null)}
+          onConfirm={handleConfirmCrop}
+        />
+      )}
     </div>
   );
 }

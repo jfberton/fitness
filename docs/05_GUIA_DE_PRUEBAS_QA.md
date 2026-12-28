@@ -109,16 +109,17 @@ Definidos en `supabase/seed_demo.sql` (autocontenido e idempotente). **Contrase�
 - **Qué vas a ver:** Redirección automática hacia `/login`.
 - **Qué debería pasar:** Ninguna ruta bajo `/app/*` expone datos sin sesión activa.
 
-### QA-AUTH-06 — Mi Perfil (datos, alias, contraseña, foto y roles)
+### QA-AUTH-06 — Mi Perfil (datos, alias, contraseña, foto con recorte/zoom y roles)
 - **Estado:** `[ ] Pendiente`
 - **Rol / Ruta:** Autenticado → `/app/profile` (desde el nombre de usuario o `Perfil` en la barra superior)
 - **Descripción y pasos:**
   1. Hacer clic en tu nombre (o `Perfil` en móvil) en la barra superior para abrir `/app/profile`.
-  2. En **1. Datos personales**, editar `Alias / nombre corto`, `País` o `Moneda preferida` y guardar.
-  3. Probar cambiar contraseña en **2. Cambiar contraseña** (solo en una cuenta de prueba).
-  4. En **3. Roles activos y perfil profesional**, activar un rol adicional si falta o actualizar título/cédula/bio y guardar.
-- **Qué vas a ver:** 3 tarjetas claras (`Datos personales`, `Cambiar contraseña`, `Roles activos y perfil profesional`), estado `Activo` en roles ya asignados y mensajes de confirmación en verde.
-- **Qué debería pasar:** Los cambios persisten tras recargar (`F5`), los nuevos roles profesionales comienzan como no verificados (`unverified`), y si R2 no está configurado el resto del perfil se guarda sin bloqueo.
+  2. Hacer clic en el **círculo de foto de perfil** o en `Subir foto` / `Cambiar foto`, elegir una imagen, arrastrar para encuadrar, probar el zoom (`−`, slider, `+`, `Centrar`) y tocar `Aplicar recorte`.
+  3. En **1. Datos personales**, editar `Alias / nombre corto`, `País` o `Moneda preferida` y guardar.
+  4. Probar cambiar contraseña en **2. Cambiar contraseña** (solo en una cuenta de prueba).
+  5. En **3. Roles activos y perfil profesional**, activar un rol adicional si falta o actualizar título/cédula/bio y guardar.
+- **Qué vas a ver:** Círculo de vista previa de avatar (con iniciales o imagen recortada) y botones `Cambiar foto` / `Quitar foto`, modal `Ajustar foto de perfil` con encuadre y zoom en tiempo real, 3 tarjetas claras (`Datos personales`, `Cambiar contraseña`, `Roles activos y perfil profesional`), estado `Activo` en roles ya asignados y mensajes de confirmación en verde.
+- **Qué debería pasar:** Los cambios persisten tras recargar (`F5`), los nuevos roles profesionales comienzan como no verificados (`unverified`); con R2 configurado la foto recortada se sube a `avatars/<userId>/...` y se muestra vía URL firmada al recargar; sin R2 configurado la vista previa local se actualiza con aviso informativo y el resto del perfil se guarda sin bloqueo.
 
 ---
 

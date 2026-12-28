@@ -243,3 +243,24 @@ Registro cronológico de avances, decisiones y estado de cada sprint.
   - `docs/03_BASE_DE_DATOS.md`, `docs/05_GUIA_DE_PRUEBAS_QA.md`, `docs/00_BITACORA.md`
 - **Mensaje de commit sugerido:** `feat(sprint-1.6): add /app/profile, program CRUD, body-part exercise filter, assessment edit/delete, session history details and UI polish`
 - **Bloqueos / Pendientes:** Ejecutar `supabase/migrations/0008_profile_alias.sql` en Supabase SQL Editor y re-verificar `QA-AUTH-06`, `QA-TRN-04`, `QA-TRN-05`, `QA-NUT-04`, `QA-NUT-05` y `QA-CLI-01` en Cloudflare (junto con las 5 pruebas aún pendientes).
+
+---
+
+## Entrada #011 — 2026-12-28 (Sprint 1.6: Avatar circular con editor de encuadre/zoom en Mi Perfil)
+
+- **Fecha:** 2026-12-28
+- **Sprint:** Fase 1 — Sprint 1.6 (Auditoría QA y Despliegue MVP)
+- **Resumen técnico:**
+  - Reemplazado el selector de archivo plano en `/app/profile` por un **avatar circular interactivo** (vista previa con iniciales o imagen, botón `Subir foto` / `Cambiar foto` y `Quitar foto`).
+  - Creado `src/components/identity/AvatarCropperModal.tsx` (sin dependencias externas): modal de recorte circular con arrastre táctil/mouse (`pointer events`), zoom (`100%–300%` con slider y botones `−`/`+`), botón `Centrar`, límites automáticos para no dejar bordes vacíos y exportación `<canvas>` `512×512` JPEG.
+  - Ampliado `POST /api/storage/presign` para autorizar claves privadas `avatars/<userId>/<filename>` (`PUT` solo dueño; `GET` dueño o usuario con vínculo activo).
+  - Actualizado `src/app/app/profile/page.tsx` para generar una URL firmada `GET` de 15 minutos desde R2 cuando el perfil ya tiene `avatar_r2_key` y las credenciales R2 están configuradas.
+  - Actualizada `QA-AUTH-06` en `docs/05_GUIA_DE_PRUEBAS_QA.md`.
+- **Archivos creados/modificados:**
+  - `src/components/identity/AvatarCropperModal.tsx` (nuevo)
+  - `src/components/identity/ProfileSettingsPanel.tsx`
+  - `src/app/app/profile/page.tsx`
+  - `src/app/api/storage/presign/route.ts`
+  - `docs/05_GUIA_DE_PRUEBAS_QA.md`, `docs/00_BITACORA.md`
+- **Mensaje de commit sugerido:** `feat(profile): add circular avatar preview with interactive zoom/pan cropper and R2 avatar presign`
+- **Bloqueos / Pendientes:** Probar `/app/profile` tras deploy automático en Cloudflare (persistencia en la nube pendiente de configurar variables R2).

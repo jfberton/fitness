@@ -27,40 +27,71 @@ export async function POST(request: Request) {
   const key = String(body.key ?? '').replace(/^\/+/, '');
   const method = body.method === 'PUT' ? 'PUT' : 'GET';
 
-  if (!key || !key.startsWith('progress/')) {
+  const isProgressKey = key.startsWith('progress/');
+  const isAvatarKey = key.startsWith('avatars/');
+
+  if (!key || (!isProgressKey && !isAvatarKey)) {
     return NextResponse.json(
       { error: 'Clave de archivo inválida para almacenamiento privado.' },
       { status: 400 }
     );
   }
 
-  // Formato esperado: progress/<clientId>/<filename>
+  // Formato esperado: <prefix>/<ownerId>/<filename>
   const parts = key.split('/');
-  const targetClientId = parts[1];
-  if (!targetClientId || parts.length < 3) {
+  const targetUserId = parts[1];
+  if (!targetUserId || parts.length < 3) {
     return NextResponse.json({ error: 'Ruta de archivo incompleta.' }, { status: 400 });
   }
 
-  // Validar Regla #12 y #13: dueño del dato o profesional con vínculo/consentimiento
-  if (targetClientId !== user.id) {
-    const { data: hasConsent } = await supabase.rpc('has_sharing_consent', {
-      p_client_id: targetClientId,
-      p_professional_id: user.id,
-      p_scope: 'anthropometry',
-    });
-
-    const { data: hasTrainingLink } = await supabase.rpc('has_active_link', {
-      p_client_id: targetClientId,
-      p_professional_id: user.id,
-      p_discipline: 'training',
-    });
-
-    const authorized = method === 'PUT' ? Boolean(hasTrainingLink) : Boolean(hasConsent || hasTrainingLink);
-    if (!authorized) {
+  if (isAvatarKey) {
+    if (method === 'PUT' && targetUserId !== user.id) {
       return NextResponse.json(
-        { error: 'Sin permiso para acceder a este archivo privado.' },
+        { error: 'Solo puedes actualizar tu propia foto de perfil.' },
         { status: 403 }
       );
+    }
+    if (method === 'GET' && targetUserId !== user.id) {
+      const [{ data: linkedAsClient }, { data: linkedAsProf }] = await Promise.all([
+        supabase.rpc('has_active_link', {
+          p_client_id: targetUserId,
+          p_professional_id: user.id,
+        }),
+        supabase.rpc('has_active_link', {
+          p_client_id: user.id,
+          p_professional_id: targetUserId,
+        }),
+      ]);
+      if (!linkedAsClient && !linkedAsProf) {
+        return NextResponse.json(
+          { error: 'Sin permiso para ver esta foto de perfil.' },
+          { status: 403 }
+        );
+      }
+    }
+  } else {
+    // Validar Regla #12 y #13: dueño del dato o profesional con vínculo/consentimiento
+    if (targetUserId !== user.id) {
+      const { data: hasConsent } = await supabase.rpc('has_sharing_consent', {
+        p_client_id: targetUserId,
+        p_professional_id: user.id,
+        p_scope: 'anthropometry',
+      });
+
+      const { data: hasTrainingLink } = await supabase.rpc('has_active_link', {
+        p_client_id: targetUserId,
+        p_professional_id: user.id,
+        p_discipline: 'training',
+      });
+
+      const authorized =
+        method === 'PUT' ? Boolean(hasTrainingLink) : Boolean(hasConsent || hasTrainingLink);
+      if (!authorized) {
+        return NextResponse.json(
+          { error: 'Sin permiso para acceder a este archivo privado.' },
+          { status: 403 }
+        );
+      }
     }
   }
 
