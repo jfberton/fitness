@@ -153,3 +153,28 @@ Registro cronológico de avances, decisiones y estado de cada sprint.
   - `docs/04_ROADMAP.md`, `docs/00_BITACORA.md`
 - **Mensaje de commit sugerido:** `feat(sprint-1.5): add 360 multidisciplinary view (Rule #13) and free billing/external payments 0% fee (Rules #3-5)`
 - **Bloqueos / Pendientes:** Ejecutar `0006_billing_rls_update.sql` en Supabase SQL Editor. Listo para iniciar Sprint 1.6 (Auditoría QA contra las 14 Reglas y Despliegue en Cloudflare Pages).
+
+---
+
+## Entrada #007 — 2026-12-24 (Sprint 1.6: Preparación despliegue Cloudflare, seed demo autocontenido y Guía Viva de Pruebas QA)
+
+- **Fecha:** 2026-12-24
+- **Sprint:** Fase 1 — Sprint 1.6 (Auditoría QA y Despliegue MVP)
+- **Resumen técnico:**
+  - Creada la **Guía Viva de Pruebas QA** en `docs/05_GUIA_DE_PRUEBAS_QA.md` cubriendo los 4 usuarios de prueba (Entrenador, Nutrióloga, Alumno/Paciente y Multi-rol) y todos los flujos de Fase 1 (Auth/Onboarding, Entrenador, Nutriólogo, Alumno, Vista Multidisciplinaria 360° y seguridad RLS/0% comisión).
+  - Formalizada en `AGENTS.md` (sección 3) y en la cabecera de `docs/05_GUIA_DE_PRUEBAS_QA.md` la política de **documento vivo sin historial interno**: ante cualquier cambio funcional se actualiza la prueba en su lugar y se devuelve a pendiente de re-verificar si estaba `[x] Verificada`; el qué y por qué de cada modificación se registra siempre en `docs/00_BITACORA.md`.
+  - Creado `.env.example` con todas las variables de entorno leídas en `src/` (Supabase, `NEXT_PUBLIC_SITE_URL`, correo transaccional y Cloudflare R2) y ajustado `.gitignore` para permitir versionar `.env.example` e ignorar `.open-next/` y `.wrangler/`.
+  - Actualizado `supabase/seed_demo.sql` para que la creación/confirmación de `trainer.kinesis.demo@mailinator.com` sea **100% autocontenida e idempotente** (ya no depende de alta previa por Auth API).
+  - Actualizados los textos de bienvenida en `src/lib/i18n/es.ts` (`welcome.trainerDesc` y `welcome.nutritionistDesc`) eliminando las menciones obsoletas a "próximo sprint".
+  - Configurado despliegue en Cloudflare con `@opennextjs/cloudflare` (`1.21.2`) y `wrangler` (`open-next.config.ts`, `wrangler.toml` apuntando a `.open-next/worker.js` y `.open-next/assets`, y scripts `build:cf`, `preview:cf`, `deploy:cf` en `package.json`). Se actualizó `next` y `eslint-config-next` de `16.5.1` a `16.5.3` para satisfacer el *peer dependency* (`>=16.5.2`) de `@opennextjs/cloudflare@1.21.2`.
+  - Validaciones ejecutadas con **0 errores**: `npm run build` (28/28 rutas), `npx tsc --noEmit` y `npm run build:cf` (`.open-next\worker.js` generado).
+  - *Advertencias registradas (no bloqueantes):* Next.js 16 avisa que `middleware` está deprecado en favor de `proxy`; OpenNext advierte que `Cache Components` aún no tiene soporte completo en Cloudflare (revisar durante QA online) y recomienda WSL/Linux para builds en producción.
+- **Archivos creados/modificados:**
+  - `docs/05_GUIA_DE_PRUEBAS_QA.md` (nuevo)
+  - `.env.example` (nuevo)
+  - `open-next.config.ts` (nuevo)
+  - `wrangler.toml`, `package.json`, `package-lock.json`, `.gitignore`
+  - `supabase/seed_demo.sql`, `src/lib/i18n/es.ts`
+  - `AGENTS.md`, `docs/04_ROADMAP.md`, `docs/00_BITACORA.md`
+- **Mensaje de commit sugerido:** `chore(sprint-1.6): configure OpenNext Cloudflare deploy, add living QA guide, env example and self-contained demo seed`
+- **Bloqueos / Pendientes:** Ejecutar migraciones `0001`–`0006` y `supabase/seed_demo.sql` en Supabase SQL Editor, cargar variables de entorno en Cloudflare, desplegar con `npm run deploy:cf` y ejecutar el checklist de `docs/05_GUIA_DE_PRUEBAS_QA.md`.

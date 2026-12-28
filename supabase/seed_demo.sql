@@ -6,26 +6,45 @@
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- 1. Confirmar el usuario entrenador ya creado vía Auth API
-UPDATE auth.users
-SET email_confirmed_at = NOW(),
-    updated_at = NOW()
-WHERE email = 'trainer.kinesis.demo@mailinator.com'
-  AND email_confirmed_at IS NULL;
-
--- 2. Insertar 3 usuarios adicionales sin disparar límite de envío de correos
+-- 1. Crear o confirmar los 4 usuarios demo de forma autocontenida e idempotente
 DO $$
 DECLARE
-  v_trainer_id UUID;
+  v_trainer_id UUID := gen_random_uuid();
   v_nutri_id UUID := gen_random_uuid();
   v_multi_id UUID := gen_random_uuid();
   v_client_id UUID := gen_random_uuid();
   v_pw_hash TEXT := crypt('Password123!', gen_salt('bf'));
 BEGIN
-  SELECT id INTO v_trainer_id
-  FROM auth.users
-  WHERE email = 'trainer.kinesis.demo@mailinator.com'
-  LIMIT 1;
+  -- Entrenador
+  IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'trainer.kinesis.demo@mailinator.com') THEN
+    INSERT INTO auth.users (
+      instance_id, id, aud, role, email, encrypted_password,
+      email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+    ) VALUES (
+      '00000000-0000-0000-0000-000000000000',
+      v_trainer_id, 'authenticated', 'authenticated',
+      'trainer.kinesis.demo@mailinator.com', v_pw_hash,
+      NOW(), '{"provider":"email","providers":["email"]}'::jsonb,
+      '{"full_name":"Carlos Entrenador"}'::jsonb, NOW(), NOW()
+    );
+    INSERT INTO auth.identities (
+      id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at
+    ) VALUES (
+      gen_random_uuid(), v_trainer_id,
+      jsonb_build_object('sub', v_trainer_id::text, 'email', 'trainer.kinesis.demo@mailinator.com'),
+      'email', v_trainer_id::text, NOW(), NOW(), NOW()
+    );
+  ELSE
+    UPDATE auth.users
+    SET email_confirmed_at = COALESCE(email_confirmed_at, NOW()),
+        updated_at = NOW()
+    WHERE email = 'trainer.kinesis.demo@mailinator.com';
+
+    SELECT id INTO v_trainer_id
+    FROM auth.users
+    WHERE email = 'trainer.kinesis.demo@mailinator.com'
+    LIMIT 1;
+  END IF;
 
   -- Nutrióloga
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'nutri.kinesis.demo@mailinator.com') THEN

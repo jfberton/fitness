@@ -22,7 +22,8 @@ Al concluir cada tarea o sprint, ejecutar en orden:
    - Archivos creados/modificados
    - Mensaje de commit sugerido
    - Bloqueos/Pendientes
-4. **ADRs:** si se tomó una decisión técnica o arquitectónica relevante, documentarla en `docs/adr/ADR-XXX-titulo.md`.
+4. **Actualizar `docs/05_GUIA_DE_PRUEBAS_QA.md` (documento vivo, sin historial):** si se agrega o modifica una funcionalidad, actualizar la prueba correspondiente **en su lugar** (pasos, qué se ve y qué debería pasar). Si la prueba estaba marcada como `[x] Verificada`, volverla a `[!] Pendiente de re-verificar` (o `[ ] Pendiente`). **No** guardar historial de cambios allí; el qué y por qué van en `docs/00_BITACORA.md`.
+5. **ADRs:** si se tomó una decisión técnica o arquitectónica relevante, documentarla en `docs/adr/ADR-XXX-titulo.md`.
 
 ## 4. Seguridad, Privacidad y RLS (Reglas #12 y #13)
 - Toda consulta a Supabase debe respetar estrictamente **Row Level Security (RLS)**.

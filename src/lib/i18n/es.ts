@@ -96,10 +96,10 @@ export const es = {
     welcome: {
       trainerTitle: 'Panel de Entrenador',
       trainerDesc:
-        'Tu espacio de trabajo está listo. En el próximo sprint conectarás clientes, rutinas y tu biblioteca de ejercicios.',
+        'Gestiona tus clientes, rutinas, biblioteca de ejercicios, evaluaciones físicas y pagos externos (0% comisión).',
       nutritionistTitle: 'Panel de Nutriólogo',
       nutritionistDesc:
-        'Tu consultorio digital está listo. En el próximo sprint gestionarás pacientes, planes nutricionales y listas de súper.',
+        'Atiende tus pacientes, diseña planes nutricionales, recetas, evaluaciones y registra pagos externos (0% comisión).',
       clientTitle: 'Tu espacio de bienestar',
       clientDesc:
         'Aquí verás tus rutinas, tu plan nutricional y tendrás control total sobre qué información compartes con cada profesional.',

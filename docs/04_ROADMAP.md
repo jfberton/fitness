@@ -44,9 +44,9 @@
 - [x] Historial financiero unificado para profesional y alumno/paciente
 
 ### Sprint 1.6: Auditoría QA y Despliegue MVP
-- [ ] Auditoría completa de las 14 Reglas de Negocio No Negociables y pruebas RLS
-- [ ] Verificación i18n base y multimoneda
-- [ ] Configuración final y despliegue en Cloudflare Pages
+- [/] Auditoría completa de las 14 Reglas de Negocio No Negociables y pruebas RLS
+- [/] Verificación i18n base y multimoneda
+- [/] Configuración final y despliegue en Cloudflare Pages
 
 ---
 
