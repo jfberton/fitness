@@ -19,13 +19,18 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'trainer.kinesis.demo@mailinator.com') THEN
     INSERT INTO auth.users (
       instance_id, id, aud, role, email, encrypted_password,
-      email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+      email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+      confirmation_token, recovery_token, email_change_token_new, email_change,
+      email_change_token_current, reauthentication_token, phone_change, phone_change_token,
+      created_at, updated_at
     ) VALUES (
       '00000000-0000-0000-0000-000000000000',
       v_trainer_id, 'authenticated', 'authenticated',
       'trainer.kinesis.demo@mailinator.com', v_pw_hash,
       NOW(), '{"provider":"email","providers":["email"]}'::jsonb,
-      '{"full_name":"Carlos Entrenador"}'::jsonb, NOW(), NOW()
+      '{"full_name":"Carlos Entrenador"}'::jsonb,
+      '', '', '', '', '', '', '', '',
+      NOW(), NOW()
     );
     INSERT INTO auth.identities (
       id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at
@@ -50,13 +55,18 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'nutri.kinesis.demo@mailinator.com') THEN
     INSERT INTO auth.users (
       instance_id, id, aud, role, email, encrypted_password,
-      email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+      email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+      confirmation_token, recovery_token, email_change_token_new, email_change,
+      email_change_token_current, reauthentication_token, phone_change, phone_change_token,
+      created_at, updated_at
     ) VALUES (
       '00000000-0000-0000-0000-000000000000',
       v_nutri_id, 'authenticated', 'authenticated',
       'nutri.kinesis.demo@mailinator.com', v_pw_hash,
       NOW(), '{"provider":"email","providers":["email"]}'::jsonb,
-      '{"full_name":"Dra. Laura Nutrióloga"}'::jsonb, NOW(), NOW()
+      '{"full_name":"Dra. Laura Nutrióloga"}'::jsonb,
+      '', '', '', '', '', '', '', '',
+      NOW(), NOW()
     );
     INSERT INTO auth.identities (
       id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at
@@ -73,13 +83,18 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'multi.kinesis.demo@mailinator.com') THEN
     INSERT INTO auth.users (
       instance_id, id, aud, role, email, encrypted_password,
-      email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+      email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+      confirmation_token, recovery_token, email_change_token_new, email_change,
+      email_change_token_current, reauthentication_token, phone_change, phone_change_token,
+      created_at, updated_at
     ) VALUES (
       '00000000-0000-0000-0000-000000000000',
       v_multi_id, 'authenticated', 'authenticated',
       'multi.kinesis.demo@mailinator.com', v_pw_hash,
       NOW(), '{"provider":"email","providers":["email"]}'::jsonb,
-      '{"full_name":"Sofía Multidisciplinaria"}'::jsonb, NOW(), NOW()
+      '{"full_name":"Sofía Multidisciplinaria"}'::jsonb,
+      '', '', '', '', '', '', '', '',
+      NOW(), NOW()
     );
     INSERT INTO auth.identities (
       id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at
@@ -96,13 +111,18 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'alumno.kinesis.demo@mailinator.com') THEN
     INSERT INTO auth.users (
       instance_id, id, aud, role, email, encrypted_password,
-      email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+      email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+      confirmation_token, recovery_token, email_change_token_new, email_change,
+      email_change_token_current, reauthentication_token, phone_change, phone_change_token,
+      created_at, updated_at
     ) VALUES (
       '00000000-0000-0000-0000-000000000000',
       v_client_id, 'authenticated', 'authenticated',
       'alumno.kinesis.demo@mailinator.com', v_pw_hash,
       NOW(), '{"provider":"email","providers":["email"]}'::jsonb,
-      '{"full_name":"Diego Alumno"}'::jsonb, NOW(), NOW()
+      '{"full_name":"Diego Alumno"}'::jsonb,
+      '', '', '', '', '', '', '', '',
+      NOW(), NOW()
     );
     INSERT INTO auth.identities (
       id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at
@@ -114,6 +134,25 @@ BEGIN
   ELSE
     SELECT id INTO v_client_id FROM auth.users WHERE email = 'alumno.kinesis.demo@mailinator.com';
   END IF;
+
+  -- Normalizar campos de token en usuarios demo existentes (evita error de scan NULL en GoTrue)
+  UPDATE auth.users
+  SET
+    confirmation_token = COALESCE(confirmation_token, ''),
+    recovery_token = COALESCE(recovery_token, ''),
+    email_change_token_new = COALESCE(email_change_token_new, ''),
+    email_change = COALESCE(email_change, ''),
+    email_change_token_current = COALESCE(email_change_token_current, ''),
+    reauthentication_token = COALESCE(reauthentication_token, ''),
+    phone_change = COALESCE(phone_change, ''),
+    phone_change_token = COALESCE(phone_change_token, ''),
+    email_confirmed_at = COALESCE(email_confirmed_at, NOW())
+  WHERE email IN (
+    'trainer.kinesis.demo@mailinator.com',
+    'nutri.kinesis.demo@mailinator.com',
+    'multi.kinesis.demo@mailinator.com',
+    'alumno.kinesis.demo@mailinator.com'
+  );
 
   -- 3. Completar onboarding y asignar roles
   UPDATE public.profiles

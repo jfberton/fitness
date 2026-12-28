@@ -25,6 +25,7 @@
    - `supabase/seed_repdb_exercises.sql` *(opcional/local — no versionado en Git por licencia RepDB; ver nota abajo)*
    - `supabase/migrations/0005_nutrition_seed_and_rls.sql` *(incluye catálogo base de 60 alimentos en español)*
    - `supabase/migrations/0006_billing_rls_update.sql`
+   - `supabase/migrations/0007_grant_authenticated_privileges.sql`
    - `supabase/seed_demo.sql` *(solo entorno de pruebas — crea/confirma los 4 usuarios demo de abajo)*
 2. **Variables de entorno en Cloudflare** (ver referencia en `.env.example`):
    - **Obligatorias:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` (URL real de despliegue en Cloudflare).
@@ -59,7 +60,7 @@ Definidos en `supabase/seed_demo.sql` (autocontenido e idempotente). **Contrase�
 ## 3. Bloque A — Autenticación, Onboarding Multi-Rol y Layout Dual
 
 ### QA-AUTH-01 — Inicio de sesión y redirección por rol
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Todos → `/login` → `/app`
 - **Descripción y pasos:**
   1. Entrar a `/login`.
@@ -78,7 +79,7 @@ Definidos en `supabase/seed_demo.sql` (autocontenido e idempotente). **Contrase�
 - **Qué debería pasar:** Se crean `user_roles` para los 3 roles elegidos y registros en `professional_profiles`, marcando `onboarding_completed = true`. El usuario no queda bloqueado por ningún paywall.
 
 ### QA-AUTH-03 — Selector de contexto activo (usuario multi-rol)
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Multi-rol (`multi.kinesis.demo@mailinator.com`) → `/app`
 - **Descripción y pasos:**
   1. Iniciar sesión con **Sofía Multidisciplinaria**.
@@ -99,7 +100,7 @@ Definidos en `supabase/seed_demo.sql` (autocontenido e idempotente). **Contrase�
 - **Qué debería pasar:** No revela si un correo existe o no en la base de datos. Con email/SMTP configurado en Supabase, envía el enlace de recuperación.
 
 ### QA-AUTH-05 — Protección de rutas privadas y cierre de sesión
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** No autenticado → `/app`, `/app/trainer/clients`, `/app/client/privacy`
 - **Descripción y pasos:**
   1. Cerrar sesión con el botón `Cerrar sesión`.
@@ -114,7 +115,7 @@ Definidos en `supabase/seed_demo.sql` (autocontenido e idempotente). **Contrase�
 Usuario sugerido: `trainer.kinesis.demo@mailinator.com` (Carlos Entrenador).
 
 ### QA-TRN-01 — Cartera de clientes, pestañas y buscador
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Entrenador → `/app/trainer/clients`
 - **Descripción y pasos:**
   1. Abrir `Clientes` en el menú lateral.
@@ -133,7 +134,7 @@ Usuario sugerido: `trainer.kinesis.demo@mailinator.com` (Carlos Entrenador).
 - **Qué debería pasar:** Se crea la solicitud en Supabase (`client_professional_links` o `professional_invitations`). Con `EMAIL_PROVIDER=console`, el link `/app/invite/[token]` queda registrado en logs del servidor; si el correo pertenece a una cuenta existente, se vincula como pendiente.
 
 ### QA-TRN-03 — Biblioteca de ejercicios y creación personalizada
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Entrenador → `/app/trainer/exercises`
 - **Descripción y pasos:**
   1. Abrir `Biblioteca de Ejercicios`.
@@ -143,7 +144,7 @@ Usuario sugerido: `trainer.kinesis.demo@mailinator.com` (Carlos Entrenador).
 - **Qué debería pasar:** El ejercicio propio se persiste en `exercises`, aparece bajo `Solo míos`, y puede eliminarse sin afectar los ejercicios globales (si están cargados).
 
 ### QA-TRN-04 — Constructor de programas y rutinas
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Entrenador → `/app/trainer/routines`
 - **Descripción y pasos:**
   1. Crear un programa opcional en `1. Nuevo Programa (opcional)` (ej. `Hipertrofia 8 semanas`, cliente `Diego Alumno` o plantilla general).
@@ -154,7 +155,7 @@ Usuario sugerido: `trainer.kinesis.demo@mailinator.com` (Carlos Entrenador).
 - **Qué debería pasar:** Los datos persisten tras recargar (`F5`) y la rutina queda visible inmediatamente en la vista `Entreno` de **Diego Alumno** (`QA-CLI-01`).
 
 ### QA-TRN-05 — Evaluaciones físicas y subida privada en R2
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Entrenador → `/app/trainer/assessments`
 - **Descripción y pasos:**
   1. Seleccionar `Diego Alumno`, completar fecha, peso, % de grasa, cintura y notas, y guardar evaluación.
@@ -163,7 +164,7 @@ Usuario sugerido: `trainer.kinesis.demo@mailinator.com` (Carlos Entrenador).
 - **Qué debería pasar:** La evaluación queda guardada en `physical_assessments`. Con R2 configurado, la foto se sube mediante `POST /api/storage/presign` (URL firmada de corta duración, **Regla #12**); sin R2 configurado, muestra un error controlado sin romper el guardado de medidas sin foto.
 
 ### QA-TRN-06 — Servicios libres y pagos externos (0% comisión)
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Entrenador → `/app/trainer/payments`
 - **Descripción y pasos:**
   1. Ir a la pestaña `Servicios` y crear un servicio con tarifa libre y moneda elegida (ej. `Mensualidad Fuerza`, `50.00 USD` o `MXN`/`ARS`).
@@ -179,7 +180,7 @@ Usuario sugerido: `trainer.kinesis.demo@mailinator.com` (Carlos Entrenador).
 Usuario sugerido: `nutri.kinesis.demo@mailinator.com` (Dra. Laura Nutrióloga).
 
 ### QA-NUT-01 — Cartera de pacientes
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Nutriólogo → `/app/nutritionist/patients`
 - **Descripción y pasos:**
   1. Abrir `Pacientes` en el menú lateral.
@@ -197,7 +198,7 @@ Usuario sugerido: `nutri.kinesis.demo@mailinator.com` (Dra. Laura Nutrióloga).
 - **Qué debería pasar:** Igual comportamiento que `QA-TRN-02`, pero con `discipline = 'nutrition'`.
 
 ### QA-NUT-03 — Biblioteca de alimentos, equivalentes y recetas
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Nutriólogo → `/app/nutritionist/foods`
 - **Descripción y pasos:**
   1. Verificar que existan alimentos globales en español (seed `0005`, 60 alimentos en 6 grupos equivalentes).
@@ -208,7 +209,7 @@ Usuario sugerido: `nutri.kinesis.demo@mailinator.com` (Dra. Laura Nutrióloga).
 - **Qué debería pasar:** Los alimentos globales **no** muestran opción de borrado (ni permiten edición por RLS); los alimentos y recetas propios sí pueden crearse y eliminarse.
 
 ### QA-NUT-04 — Constructor de planes nutricionales y comidas
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Nutriólogo → `/app/nutritionist/plans`
 - **Descripción y pasos:**
   1. Crear un plan nutricional asignado a `Diego Alumno` con metas de kcal y macros.
@@ -218,7 +219,7 @@ Usuario sugerido: `nutri.kinesis.demo@mailinator.com` (Dra. Laura Nutrióloga).
 - **Qué debería pasar:** Persiste tras recargar y queda visible automáticamente como plan activo en `Nutrición` de **Diego Alumno** (`QA-CLI-02`).
 
 ### QA-NUT-05 — Evaluaciones nutricionales e historia clínica
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Nutriólogo → `/app/nutritionist/assessments`
 - **Descripción y pasos:**
   1. Seleccionar `Diego Alumno`, completar fecha, peso, estatura, cintura, historia dietética y notas clínicas.
@@ -227,7 +228,7 @@ Usuario sugerido: `nutri.kinesis.demo@mailinator.com` (Dra. Laura Nutrióloga).
 - **Qué debería pasar:** Se guarda en `nutritional_assessments`. Carlos Entrenador **no** puede ver estas notas clínicas en la Vista 360° hasta que Diego active `clinical_notes` (`QA-MULTI-02`).
 
 ### QA-NUT-06 — Servicios libres y pagos externos (0% comisión)
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Nutriólogo → `/app/nutritionist/payments`
 - **Descripción y pasos:**
   1. Crear un servicio (ej. `Consulta inicial nutrición`, tarifa libre y moneda elegida).
@@ -242,7 +243,7 @@ Usuario sugerido: `nutri.kinesis.demo@mailinator.com` (Dra. Laura Nutrióloga).
 Usuario sugerido: `alumno.kinesis.demo@mailinator.com` (Diego Alumno). Probar idealmente en tamaño de pantalla móvil (o DevTools responsive).
 
 ### QA-CLI-01 — Ejecución de entrenamiento y registro de progreso
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Alumno → `/app/client/training`
 - **Descripción y pasos:**
   1. Abrir la pestaña `Entrenar`, seleccionar la rutina asignada por Carlos (`QA-TRN-04`).
@@ -252,7 +253,7 @@ Usuario sugerido: `alumno.kinesis.demo@mailinator.com` (Diego Alumno). Probar id
 - **Qué debería pasar:** La sesión queda guardada en `workout_sessions`, aparece en `Historial` con sus series y se refleja en la Vista 360° si corresponde (**Regla #13**).
 
 ### QA-CLI-02 — Plan nutricional, equivalentes y lista de súper
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Alumno → `/app/client/nutrition`
 - **Descripción y pasos:**
   1. En `Mi Plan`, revisar el plan activo creado por Dra. Laura (`QA-NUT-04`) y tocar un alimento para consultar sus equivalentes del mismo grupo.
@@ -262,7 +263,7 @@ Usuario sugerido: `alumno.kinesis.demo@mailinator.com` (Diego Alumno). Probar id
 - **Qué debería pasar:** Las cantidades de la lista de súper escalan correctamente entre 1 y 7 días y el registro diario persiste en `nutrition_logs`.
 
 ### QA-CLI-03 — Bandeja de invitaciones y gestión de vínculos
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Alumno → `/app/client/privacy`
 - **Descripción y pasos:**
   1. Abrir `Privacidad` en la barra inferior.
@@ -272,7 +273,7 @@ Usuario sugerido: `alumno.kinesis.demo@mailinator.com` (Diego Alumno). Probar id
 - **Qué debería pasar:** Al aceptar una invitación, el profesional aparece en activos y puede operar con el alumno; al pausar o finalizar, pierde acceso activo inmediatamente.
 
 ### QA-CLI-04 — Matriz de consentimientos granulares (Regla #13)
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Alumno → `/app/client/privacy`
 - **Descripción y pasos:**
   1. En la sección de matriz de permisos, localizar a **Carlos Entrenador** y **Dra. Laura Nutrióloga**.
@@ -286,7 +287,7 @@ Usuario sugerido: `alumno.kinesis.demo@mailinator.com` (Diego Alumno). Probar id
 - **Qué debería pasar:** Cada toggle actualiza `data_sharing_consents` en tiempo real; al desactivar un permiso (`revoked_at` establecido), el acceso cruzado del profesional se corta de inmediato.
 
 ### QA-CLI-05 — Historial y reporte de pago externo
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Alumno → `/app/client/payments`
 - **Descripción y pasos:**
   1. Verificar el historial unificado de pagos registrados por Carlos y Dra. Laura.
@@ -299,7 +300,7 @@ Usuario sugerido: `alumno.kinesis.demo@mailinator.com` (Diego Alumno). Probar id
 ## 7. Bloque E — Atención Multidisciplinaria 360° y Seguridad RLS
 
 ### QA-MULTI-01 — Vista 360° con acceso denegado por defecto (Regla #13)
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Entrenador → `/app/professional/client/[clientId]` (desde `Ver ficha 360°` de Diego Alumno)
 - **Descripción y pasos:**
   1. Logueado como **Carlos Entrenador**, asegurarse de que **Diego Alumno** NO tenga activados `nutrition_plans` ni `clinical_notes` para Carlos.
@@ -311,7 +312,7 @@ Usuario sugerido: `alumno.kinesis.demo@mailinator.com` (Diego Alumno). Probar id
 - **Qué debería pasar:** Ningún dato nutricional ni clínico de Dra. Laura se filtra en pantalla ni en el payload de respuesta.
 
 ### QA-MULTI-02 — Otorgamiento y revocación en vivo de consentimiento (Regla #13)
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Alumno (`/app/client/privacy`) + Entrenador (`/app/professional/client/[clientId]`)
 - **Descripción y pasos:**
   1. Como **Diego Alumno**, activar `nutrition_plans` y `clinical_notes` para **Carlos Entrenador**.
@@ -324,7 +325,7 @@ Usuario sugerido: `alumno.kinesis.demo@mailinator.com` (Diego Alumno). Probar id
 - **Qué debería pasar:** El otorgamiento y la revocación tienen efecto inmediato respaldado por PostgreSQL RLS (`has_sharing_consent`).
 
 ### QA-MULTI-03 — Aislamiento estricto entre usuarios no vinculados (Regla #12)
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Multi-rol sin vínculos (`multi.kinesis.demo@mailinator.com`) → `/app/professional/client/[diegoClientId]`
 - **Descripción y pasos:**
   1. Copiar la URL `/app/professional/client/[clientId]` de **Diego Alumno** obtenida desde la sesión de Carlos.

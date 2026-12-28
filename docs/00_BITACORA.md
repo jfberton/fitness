@@ -194,3 +194,27 @@ Registro cronológico de avances, decisiones y estado de cada sprint.
   - `next.config.ts`, `wrangler.toml`, `docs/00_BITACORA.md`
 - **Mensaje de commit sugerido:** `fix(cloudflare): disable unsupported cacheComponents and add WORKER_SELF_REFERENCE + observability`
 - **Bloqueos / Pendientes:** Verificar que `https://fitness.fede-berton.workers.dev` cargue correctamente tras el redeploy automático; si persiste alguna excepción, revisar la pestaña **Observability** en Cloudflare.
+
+---
+
+## Entrada #009 — 2026-12-28 (Sprint 1.6: Primera ronda QA online — 21/26 verificadas y 3 fixes técnicos)
+
+- **Fecha:** 2026-12-28
+- **Sprint:** Fase 1 — Sprint 1.6 (Auditoría QA y Despliegue MVP)
+- **Resumen técnico:**
+  - Ejecutada la primera ronda de pruebas QA online en `https://fitness.fede-berton.workers.dev` con los 4 usuarios demo (`trainer`, `nutritionist`, `client` y `multi-rol`), validando **21 de 26 pruebas** en `docs/05_GUIA_DE_PRUEBAS_QA.md` (Reglas #1–#5, #10, #12 y #13).
+  - Creada la migración `supabase/migrations/0007_grant_authenticated_privileges.sql` otorgando privilegios SQL base (`USAGE`, `SELECT/INSERT/UPDATE/DELETE`, `EXECUTE`) al rol `authenticated` sobre el esquema `public` (manteniendo RLS activo en todas las tablas), corrigiendo el error `permission denied for table user_roles` detectado durante QA online.
+  - Corregido `supabase/seed_demo.sql` para inicializar en cadena vacía (`''`) los campos de token de `auth.users` (`confirmation_token`, `recovery_token`, `email_change*`, `reauthentication_token`, `phone_change*`) en los 4 usuarios demo (e incluir un `UPDATE` defensivo con `COALESCE`), evitando errores de scan `NULL` en GoTrue al iniciar sesión.
+  - Corregido `src/modules/identity/queries.ts` (`getCurrentIdentity()`) para registrar y lanzar error cuando falla la consulta a `profiles` (y registrar error en `user_roles`), evitando que fallos de permisos/BD se disfracen silenciosamente como `onboarding_completed = false`.
+  - Actualizada `docs/05_GUIA_DE_PRUEBAS_QA.md`: agregada `0007_grant_authenticated_privileges.sql` al checklist de migraciones y marcadas las 21 pruebas como `[x] Verificada`.
+- **Archivos creados/modificados:**
+  - `supabase/migrations/0007_grant_authenticated_privileges.sql` (nuevo)
+  - `supabase/seed_demo.sql`
+  - `src/modules/identity/queries.ts`
+  - `docs/05_GUIA_DE_PRUEBAS_QA.md`
+  - `docs/00_BITACORA.md`
+- **Mensaje de commit sugerido:** `fix(sprint-1.6): add authenticated GRANT migration, fix demo seed auth tokens, surface profile query errors and update QA results`
+- **Bloqueos / Pendientes:**
+  - Pruebas QA pendientes (5/26): `QA-AUTH-02`, `QA-AUTH-04`, `QA-TRN-02`, `QA-NUT-02`, `QA-MULTI-04` (y sub-casos de R2/RepDB/Email).
+  - Mejoras UX relevadas para priorizar con el cliente: pantalla `/app/profile` ("Mi Perfil"), administración de Programas en `/app/trainer/routines`, filtro por parte del cuerpo en buscador de ejercicios de Rutinas, editar/eliminar evaluaciones físicas y nutricionales en UI, detalle expandible en Historial de Entrenamiento del alumno, indicador de guardado automático + unidad `porción` en Planes Nutricionales, singular/plural `1 PAGO` en Pagos, y 404 limpio en `/app/[...slug]`.
+  - Infraestructura opcional: carga de catálogo RepDB (708 ejercicios + R2 público), R2 privado para fotos de progreso y proveedor de correo real (`brevo`/`resend`).

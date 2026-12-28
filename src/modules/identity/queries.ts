@@ -24,12 +24,27 @@ export async function getCurrentIdentity(): Promise<IdentitySnapshot | null> {
     return null;
   }
 
-  const [{ data: profile }, { data: roleRows }, { data: profProfiles }] =
-    await Promise.all([
-      supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-      supabase.from('user_roles').select('id, user_id, role, verification_status').eq('user_id', user.id),
-      supabase.from('professional_profiles').select('*').eq('user_id', user.id),
-    ]);
+  const [
+    { data: profile, error: profileError },
+    { data: roleRows, error: rolesError },
+    { data: profProfiles },
+  ] = await Promise.all([
+    supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+    supabase
+      .from('user_roles')
+      .select('id, user_id, role, verification_status')
+      .eq('user_id', user.id),
+    supabase.from('professional_profiles').select('*').eq('user_id', user.id),
+  ]);
+
+  if (profileError) {
+    console.error('[identity] Failed to load profile:', profileError.message);
+    throw new Error(`No se pudo cargar el perfil de usuario: ${profileError.message}`);
+  }
+
+  if (rolesError) {
+    console.error('[identity] Failed to load user roles:', rolesError.message);
+  }
 
   const roles: SystemRole[] = (roleRows as UserRoleRecord[] | null)?.map((r) => r.role) ?? [
     'client',
