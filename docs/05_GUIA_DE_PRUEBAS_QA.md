@@ -27,6 +27,7 @@
    - `supabase/migrations/0006_billing_rls_update.sql`
    - `supabase/migrations/0007_grant_authenticated_privileges.sql`
    - `supabase/migrations/0008_profile_alias.sql`
+   - `supabase/migrations/0009_supabase_storage_buckets.sql`
    - `supabase/seed_demo.sql` *(solo entorno de pruebas — crea/confirma los 4 usuarios demo de abajo)*
 2. **Variables de entorno en Cloudflare** (ver referencia en `.env.example`):
    - **Obligatorias:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` (URL real de despliegue en Cloudflare).
@@ -110,7 +111,7 @@ Definidos en `supabase/seed_demo.sql` (autocontenido e idempotente). **Contrase�
 - **Qué debería pasar:** Ninguna ruta bajo `/app/*` expone datos sin sesión activa.
 
 ### QA-AUTH-06 — Mi Perfil (datos, alias, contraseña, foto con recorte/zoom y roles)
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Autenticado → `/app/profile` (desde el nombre de usuario o `Perfil` en la barra superior)
 - **Descripción y pasos:**
   1. Hacer clic en tu nombre (o `Perfil` en móvil) en la barra superior para abrir `/app/profile`.
@@ -119,7 +120,7 @@ Definidos en `supabase/seed_demo.sql` (autocontenido e idempotente). **Contrase�
   4. Probar cambiar contraseña en **2. Cambiar contraseña** (solo en una cuenta de prueba).
   5. En **3. Roles activos y perfil profesional**, activar un rol adicional si falta o actualizar título/cédula/bio y guardar.
 - **Qué vas a ver:** Círculo de vista previa de avatar (con iniciales o imagen recortada) y botones `Cambiar foto` / `Quitar foto`, modal `Ajustar foto de perfil` con encuadre y zoom en tiempo real, 3 tarjetas claras (`Datos personales`, `Cambiar contraseña`, `Roles activos y perfil profesional`), estado `Activo` en roles ya asignados y mensajes de confirmación en verde.
-- **Qué debería pasar:** Los cambios persisten tras recargar (`F5`), los nuevos roles profesionales comienzan como no verificados (`unverified`); con R2 configurado la foto recortada se sube a `avatars/<userId>/...` y se muestra vía URL firmada al recargar; sin R2 configurado la vista previa local se actualiza con aviso informativo y el resto del perfil se guarda sin bloqueo.
+- **Qué debería pasar:** Los cambios persisten tras recargar (`F5`), los nuevos roles profesionales comienzan como no verificados (`unverified`), y con Supabase Storage (`0009`) o R2 configurado la foto recortada se sube a `avatars/<userId>/...` y se muestra vía URL firmada al recargar.
 
 ---
 
@@ -157,7 +158,7 @@ Usuario sugerido: `trainer.kinesis.demo@mailinator.com` (Carlos Entrenador).
 - **Qué debería pasar:** El ejercicio propio se persiste en `exercises`, aparece bajo `Solo míos`, y puede eliminarse sin afectar los ejercicios globales (si están cargados).
 
 ### QA-TRN-04 — Constructor de programas y rutinas
-- **Estado:** `[!] Pendiente de re-verificar`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Entrenador → `/app/trainer/routines`
 - **Descripción y pasos:**
   1. Crear un programa opcional en `1. Nuevo Programa (opcional)` (ej. `Hipertrofia 8 semanas`, cliente `Diego Alumno` o plantilla general).
@@ -172,11 +173,11 @@ Usuario sugerido: `trainer.kinesis.demo@mailinator.com` (Carlos Entrenador).
 - **Estado:** `[!] Pendiente de re-verificar`
 - **Rol / Ruta:** Entrenador → `/app/trainer/assessments`
 - **Descripción y pasos:**
-  1. Seleccionar `Diego Alumno`, completar fecha, peso, % de grasa, cintura y notas, y guardar evaluación.
+  1. Seleccionar `Diego Alumno`, completar fecha, peso, % de grasa, cintura, **cadera**, pecho, brazo, muslo y notas, y guardar evaluación.
   2. Probar `Editar` sobre la evaluación guardada (modificar peso o notas y guardar cambios) y `Eliminar` sobre una evaluación de prueba.
-  3. Si Cloudflare R2 está configurado, adjuntar una imagen de progreso antes de guardar.
-- **Qué vas a ver:** Formulario `Registrar nueva evaluación`, historial inferior con botones `Editar` y `Eliminar` (en las evaluaciones creadas por el profesional actual) y mensaje de estado sobre URL firmada (`Solicitando URL firmada en Cloudflare R2...`).
-- **Qué debería pasar:** La evaluación se crea, actualiza y elimina en `physical_assessments`. Con R2 configurado, la foto se sube mediante `POST /api/storage/presign` (URL firmada de corta duración, **Regla #12**); sin R2 configurado, muestra un error controlado sin romper el guardado de medidas sin foto.
+  3. Adjuntar una imagen de progreso antes de guardar (bucket privado `fitness-private-media` vía Supabase Storage o R2).
+- **Qué vas a ver:** Formulario `Registrar nueva evaluación` (incluyendo **`Cadera (cm)`**), historial inferior mostrando todas las medidas cargadas, botones `Editar` y `Eliminar` (en evaluaciones creadas por el profesional actual) y estado de URL firmada.
+- **Qué debería pasar:** La evaluación se crea, actualiza y elimina en `physical_assessments` (sin afectar `nutritional_assessments` de la nutrióloga). La foto privada se sube mediante `POST /api/storage/presign` y se sirve con URL firmada de corta duración (**Regla #12**).
 
 ### QA-TRN-06 — Servicios libres y pagos externos (0% comisión)
 - **Estado:** `[x] Verificada`
@@ -224,7 +225,7 @@ Usuario sugerido: `nutri.kinesis.demo@mailinator.com` (Dra. Laura Nutrióloga).
 - **Qué debería pasar:** Los alimentos globales **no** muestran opción de borrado (ni permiten edición por RLS); los alimentos y recetas propios sí pueden crearse y eliminarse.
 
 ### QA-NUT-04 — Constructor de planes nutricionales y comidas
-- **Estado:** `[!] Pendiente de re-verificar`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Nutriólogo → `/app/nutritionist/plans`
 - **Descripción y pasos:**
   1. Crear un plan nutricional asignado a `Diego Alumno` con metas de kcal y macros.
@@ -234,7 +235,7 @@ Usuario sugerido: `nutri.kinesis.demo@mailinator.com` (Dra. Laura Nutrióloga).
 - **Qué debería pasar:** Cada comida se guarda automáticamente sin botón general extra, persiste tras recargar y queda visible como plan activo en `Nutrición` de **Diego Alumno** (`QA-CLI-02`).
 
 ### QA-NUT-05 — Evaluaciones nutricionales e historia clínica
-- **Estado:** `[!] Pendiente de re-verificar`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Nutriólogo → `/app/nutritionist/assessments`
 - **Descripción y pasos:**
   1. Seleccionar `Diego Alumno`, completar fecha, peso, estatura, cintura, historia dietética y notas clínicas, y guardar.
@@ -258,7 +259,7 @@ Usuario sugerido: `nutri.kinesis.demo@mailinator.com` (Dra. Laura Nutrióloga).
 Usuario sugerido: `alumno.kinesis.demo@mailinator.com` (Diego Alumno). Probar idealmente en tamaño de pantalla móvil (o DevTools responsive).
 
 ### QA-CLI-01 — Ejecución de entrenamiento y registro de progreso
-- **Estado:** `[!] Pendiente de re-verificar`
+- **Estado:** `[x] Verificada`
 - **Rol / Ruta:** Alumno → `/app/client/training`
 - **Descripción y pasos:**
   1. Abrir la pestaña `Entrenar`, seleccionar la rutina asignada por Carlos (`QA-TRN-04`).

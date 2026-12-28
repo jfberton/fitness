@@ -264,3 +264,24 @@ Registro cronológico de avances, decisiones y estado de cada sprint.
   - `docs/05_GUIA_DE_PRUEBAS_QA.md`, `docs/00_BITACORA.md`
 - **Mensaje de commit sugerido:** `feat(profile): add circular avatar preview with interactive zoom/pan cropper and R2 avatar presign`
 - **Bloqueos / Pendientes:** Probar `/app/profile` tras deploy automático en Cloudflare (persistencia en la nube pendiente de configurar variables R2).
+
+---
+
+## Entrada #012 — 2026-12-28 (Sprint 1.6: Abstracción Storage Supabase/R2, ADR-004 y fix Cadera en Evaluaciones Físicas)
+
+- **Fecha:** 2026-12-28
+- **Sprint:** Fase 1 — Sprint 1.6 (Auditoría QA y Despliegue MVP)
+- **Resumen técnico:**
+  - Creada migración `supabase/migrations/0009_supabase_storage_buckets.sql` creando los buckets `fitness-public-media` (público para imágenes RepDB) y `fitness-private-media` (privado con RLS estricta para `avatars/<userId>/...` y `progress/<clientId>/...`, Reglas #12 y #13). Todos los casts `::uuid` están protegidos con regex.
+  - Creada capa abstracta `src/lib/storage/index.ts` (y `src/lib/storage/public-url.ts` *client-safe*) manteniendo `src/lib/storage/r2.ts` intacto: `STORAGE_PROVIDER` usa `supabase` por defecto (sin tarjeta) y permite cambiar a `r2` en cualquier momento. Documentado en `docs/adr/ADR-004-storage-abstracto-supabase-y-r2.md`.
+  - Migrados los 4 puntos de consumo de storage a `@/lib/storage` (`src/app/api/storage/presign/route.ts`, `src/app/app/profile/page.tsx`, `src/modules/coaching/queries.ts`) y `ExerciseAnimator.tsx` a `@/lib/storage/public-url`.
+  - Corregido `src/components/coaching/AssessmentsPanel.tsx`: agregado campo `Cadera (cm)` (`hipCm`) al formulario de creación y mostradas todas las medidas (`Cintura`, `Cadera`, `Pecho`, `Brazo`, `Muslo`) en la tarjeta resumen.
+  - Actualizados `.env.example`, `docs/03_BASE_DE_DATOS.md` y `docs/05_GUIA_DE_PRUEBAS_QA.md` (agregada `0009`; marcadas como `[x] Verificada`: `QA-AUTH-06`, `QA-TRN-04`, `QA-NUT-04`, `QA-NUT-05`, `QA-CLI-01`; `QA-TRN-05` queda `[!] Pendiente de re-verificar` tras sumar `Cadera (cm)` y Supabase Storage).
+- **Archivos creados/modificados:**
+  - `supabase/migrations/0009_supabase_storage_buckets.sql` (nuevo)
+  - `src/lib/storage/public-url.ts` (nuevo), `src/lib/storage/index.ts` (nuevo)
+  - `docs/adr/ADR-004-storage-abstracto-supabase-y-r2.md` (nuevo)
+  - `src/app/api/storage/presign/route.ts`, `src/app/app/profile/page.tsx`, `src/modules/coaching/queries.ts`, `src/components/coaching/ExerciseAnimator.tsx`, `src/components/coaching/AssessmentsPanel.tsx`
+  - `.env.example`, `docs/03_BASE_DE_DATOS.md`, `docs/05_GUIA_DE_PRUEBAS_QA.md`, `docs/00_BITACORA.md`
+- **Mensaje de commit sugerido:** `feat(storage): add Supabase Storage + R2 abstraction, bucket/RLS migration 0009, ADR-004, hipCm form fix and QA updates`
+- **Bloqueos / Pendientes:** Ejecutar `supabase/migrations/0009_supabase_storage_buckets.sql` en Supabase SQL Editor, probar subida de avatar y foto de progreso con Supabase Storage, y luego cargar el catálogo RepDB (708 ejercicios + `.webp`).

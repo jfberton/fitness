@@ -1,4 +1,4 @@
-import { createR2PresignedUrl } from '@/lib/storage/r2';
+import { createPrivateSignedUrl, isPrivateStorageConfigured } from '@/lib/storage';
 import { createClient } from '@/lib/supabase/server';
 import type {
   ActiveClientOption,
@@ -17,14 +17,6 @@ import type {
 function hasSupabaseEnv(): boolean {
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  );
-}
-
-function hasR2Env(): boolean {
-  return Boolean(
-    process.env.R2_ACCOUNT_ID &&
-      process.env.R2_ACCESS_KEY_ID &&
-      process.env.R2_SECRET_ACCESS_KEY
   );
 }
 
@@ -279,14 +271,13 @@ export async function getTrainerRoutinesData(): Promise<{
 }
 
 async function signAssessmentPhotos(keys: string[]): Promise<string[]> {
-  if (!keys.length || !hasR2Env()) return [];
+  if (!keys.length || !isPrivateStorageConfigured()) return [];
   const urls = await Promise.all(
     keys.map(async (key) => {
       try {
-        return await createR2PresignedUrl({
+        return await createPrivateSignedUrl({
           key,
           method: 'GET',
-          bucketType: 'private',
           expiresInSeconds: 300,
         });
       } catch {

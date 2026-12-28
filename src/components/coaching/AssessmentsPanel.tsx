@@ -44,7 +44,7 @@ export function AssessmentsPanel({
 
   async function handlePhotoUpload(file: File | undefined) {
     if (!file || !selectedClientId) return;
-    setUploadStatus('Solicitando URL firmada en Cloudflare R2...');
+    setUploadStatus('Solicitando URL firmada...');
 
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
     const targetKey = `progress/${selectedClientId}/${Date.now()}-${safeName}`;
@@ -69,7 +69,7 @@ export function AssessmentsPanel({
       });
 
       if (!uploadRes.ok) {
-        setUploadStatus('Error al subir la foto a R2.');
+        setUploadStatus('Error al subir la foto al almacenamiento privado.');
         return;
       }
 
@@ -87,7 +87,7 @@ export function AssessmentsPanel({
           Evaluaciones Físicas y Progreso
         </h1>
         <p className="text-xs text-stone-500">
-          Las fotos de progreso se almacenan en Cloudflare R2 privado y se sirven con URLs
+          Las fotos de progreso se almacenan en un bucket privado y se sirven con URLs
           firmadas de corta duración (Regla #12).
         </p>
       </div>
@@ -142,7 +142,7 @@ export function AssessmentsPanel({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <div>
             <label className="block text-xs font-medium text-stone-700">% Grasa</label>
             <input
@@ -157,6 +157,15 @@ export function AssessmentsPanel({
             <label className="block text-xs font-medium text-stone-700">Cintura (cm)</label>
             <input
               name="waistCm"
+              type="number"
+              step="0.5"
+              className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-stone-700">Cadera (cm)</label>
+            <input
+              name="hipCm"
               type="number"
               step="0.5"
               className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
@@ -194,7 +203,7 @@ export function AssessmentsPanel({
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="block text-xs font-medium text-stone-700">
-              Foto de progreso privada (R2 opcional)
+              Foto de progreso privada (opcional)
             </label>
             <input
               type="file"
@@ -390,9 +399,17 @@ export function AssessmentsPanel({
                           {a.clientName ?? 'Cliente'} • {a.assessedAt}
                         </p>
                         <p className="text-xs text-stone-600">
-                          {a.weightKg !== null ? `Peso: ${a.weightKg} kg ` : ''}
-                          {a.bodyFatPct !== null ? `• Grasa: ${a.bodyFatPct}% ` : ''}
-                          {a.measurements.waistCm ? `• Cintura: ${a.measurements.waistCm} cm` : ''}
+                          {[
+                            a.weightKg !== null ? `Peso: ${a.weightKg} kg` : null,
+                            a.bodyFatPct !== null ? `Grasa: ${a.bodyFatPct}%` : null,
+                            a.measurements.waistCm ? `Cintura: ${a.measurements.waistCm} cm` : null,
+                            a.measurements.hipCm ? `Cadera: ${a.measurements.hipCm} cm` : null,
+                            a.measurements.chestCm ? `Pecho: ${a.measurements.chestCm} cm` : null,
+                            a.measurements.armCm ? `Brazo: ${a.measurements.armCm} cm` : null,
+                            a.measurements.thighCm ? `Muslo: ${a.measurements.thighCm} cm` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' • ')}
                         </p>
                         {a.notes && <p className="mt-0.5 text-xs text-stone-500">{a.notes}</p>}
                       </div>

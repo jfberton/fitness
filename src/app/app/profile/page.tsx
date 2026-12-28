@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ProfileSettingsPanel } from '@/components/identity/ProfileSettingsPanel';
-import { createR2PresignedUrl } from '@/lib/storage/r2';
+import { createPrivateSignedUrl, isPrivateStorageConfigured } from '@/lib/storage';
 import { getCurrentIdentity } from '@/modules/identity';
 
 async function ProfileContent() {
@@ -11,17 +11,11 @@ async function ProfileContent() {
   }
 
   let initialAvatarUrl: string | null = null;
-  if (
-    identity.profile.avatar_r2_key &&
-    process.env.R2_ACCOUNT_ID &&
-    process.env.R2_ACCESS_KEY_ID &&
-    process.env.R2_SECRET_ACCESS_KEY
-  ) {
+  if (identity.profile.avatar_r2_key && isPrivateStorageConfigured()) {
     try {
-      initialAvatarUrl = await createR2PresignedUrl({
+      initialAvatarUrl = await createPrivateSignedUrl({
         key: identity.profile.avatar_r2_key,
         method: 'GET',
-        bucketType: 'private',
         expiresInSeconds: 900,
       });
     } catch {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { SketchDumbbell } from '@/components/sketch/SketchIllustrations';
-import { getExerciseImageUrl } from '@/lib/storage/r2';
+import { getExerciseImageUrl } from '@/lib/storage/public-url';
 
 interface ExerciseAnimatorProps {
   name: string;

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createR2PresignedUrl } from '@/lib/storage/r2';
+import { createPrivateSignedUrl, isPrivateStorageConfigured } from '@/lib/storage';
 import { createClient } from '@/lib/supabase/server';
 
 interface PresignRequestBody {
@@ -95,26 +95,27 @@ export async function POST(request: Request) {
     }
   }
 
-  if (
-    !process.env.R2_ACCOUNT_ID ||
-    !process.env.R2_ACCESS_KEY_ID ||
-    !process.env.R2_SECRET_ACCESS_KEY
-  ) {
+  if (!isPrivateStorageConfigured()) {
     return NextResponse.json(
       {
         error:
-          'Cloudflare R2 aún no está configurado en variables de entorno (.env.local).',
+          'El almacenamiento privado aún no está configurado en variables de entorno.',
       },
       { status: 503 }
     );
   }
 
-  const url = await createR2PresignedUrl({
-    key,
-    method,
-    bucketType: 'private',
-    expiresInSeconds: 300,
-  });
+  try {
+    const url = await createPrivateSignedUrl({
+      key,
+      method,
+      expiresInSeconds: 300,
+    });
 
-  return NextResponse.json({ url });
+    return NextResponse.json({ url });
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'No se pudo generar la URL firmada.';
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
