@@ -304,3 +304,21 @@ Registro cronológico de avances, decisiones y estado de cada sprint.
   - `docs/00_BITACORA.md`
 - **Mensaje de commit sugerido:** `perf(storage): compress avatars and progress photos to WebP client-side with upsert overwrite`
 - **Bloqueos / Pendientes:** Probar subida de avatar y foto de progreso en producción y continuar con la carga del catálogo RepDB (`fitness-public-media`).
+
+---
+
+## Entrada #014 — 2026-12-28 (Sprint 1.6: Importación completa de RepDB Free Tier a Supabase Storage + migración `0010`)
+
+- **Fecha:** 2026-12-28
+- **Sprint:** Fase 1 — Sprint 1.6 (Auditoría QA y Despliegue MVP)
+- **Resumen técnico:**
+  - Creado script reutilizable e idempotente `scripts/upload_repdb_to_supabase.mjs` (usa `SUPABASE_SERVICE_ROLE_KEY` local desde `.env.local`, nunca commiteada) para sincronizar `exercises.json` por `slug` en lotes de 100 y subir `images/flat/*.webp` (excluyendo `premium-samples/`) en paralelo con reintentos al bucket público `fitness-public-media`.
+  - Creada migración `supabase/migrations/0010_grant_service_role_privileges.sql` otorgando privilegios SQL base al rol `service_role` sobre `public` (corrige `permission denied for table exercises` al correr scripts administrativos con `sb_secret_...`).
+  - Ejecutada importación completa de RepDB Free Tier desde el repositorio oficial (`RepDB/exercise-dataset`, descargado temporalmente fuera de Git): **708/708 ejercicios** y **1.231/1.231 imágenes `.webp` (`19,34 MB`)** con **0 errores** en 37 s. Verificada respuesta HTTP `200` (`image/webp`) desde el bucket público.
+  - Actualizadas `docs/03_BASE_DE_DATOS.md` y `docs/05_GUIA_DE_PRUEBAS_QA.md` (referenciando `0010_grant_service_role_privileges.sql`).
+- **Archivos creados/modificados:**
+  - `scripts/upload_repdb_to_supabase.mjs` (nuevo)
+  - `supabase/migrations/0010_grant_service_role_privileges.sql` (nuevo)
+  - `docs/03_BASE_DE_DATOS.md`, `docs/05_GUIA_DE_PRUEBAS_QA.md`, `docs/00_BITACORA.md`
+- **Mensaje de commit sugerido:** `feat(repdb): add Supabase RepDB upload script, service_role grant migration 0010 and import 708 exercises`
+- **Bloqueos / Pendientes:** Probar animaciones RepDB en `/app/trainer/exercises` online; siguiente paso: configurar proveedor de correos transaccionales (`brevo` o `resend`) y cerrar las pruebas de registro, recuperación e invitaciones.

@@ -28,6 +28,7 @@
    - `supabase/migrations/0007_grant_authenticated_privileges.sql`
    - `supabase/migrations/0008_profile_alias.sql`
    - `supabase/migrations/0009_supabase_storage_buckets.sql`
+   - `supabase/migrations/0010_grant_service_role_privileges.sql`
    - `supabase/seed_demo.sql` *(solo entorno de pruebas — crea/confirma los 4 usuarios demo de abajo)*
 2. **Variables de entorno en Cloudflare** (ver referencia en `.env.example`):
    - **Obligatorias:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` (URL real de despliegue en Cloudflare).

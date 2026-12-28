@@ -12,6 +12,7 @@ El esquema de Fase 1 está definido en las migraciones SQL `supabase/migrations/
 - `0007_grant_authenticated_privileges.sql` — Privilegios SQL base (`GRANT`) para el rol `authenticated` sobre `public` (manteniendo RLS activo).
 - `0008_profile_alias.sql` — Columna opcional `alias` en `public.profiles`.
 - `0009_supabase_storage_buckets.sql` — Buckets `fitness-public-media` y `fitness-private-media` en Supabase Storage con políticas RLS (Reglas #12 y #13).
+- `0010_grant_service_role_privileges.sql` — Privilegios SQL base (`GRANT`) para el rol `service_role` sobre `public` (scripts administrativos y seeds).
 
 ---
 
