@@ -178,3 +178,19 @@ Registro cronológico de avances, decisiones y estado de cada sprint.
   - `AGENTS.md`, `docs/04_ROADMAP.md`, `docs/00_BITACORA.md`
 - **Mensaje de commit sugerido:** `chore(sprint-1.6): configure OpenNext Cloudflare deploy, add living QA guide, env example and self-contained demo seed`
 - **Bloqueos / Pendientes:** Ejecutar migraciones `0001`–`0006` y `supabase/seed_demo.sql` en Supabase SQL Editor, cargar variables de entorno en Cloudflare, desplegar con `npm run deploy:cf` y ejecutar el checklist de `docs/05_GUIA_DE_PRUEBAS_QA.md`.
+
+---
+
+## Entrada #008 — 2026-12-28 (Sprint 1.6: Fix Error 1101 en Cloudflare Workers)
+
+- **Fecha:** 2026-12-28
+- **Sprint:** Fase 1 — Sprint 1.6 (Auditoría QA y Despliegue MVP)
+- **Resumen técnico:**
+  - Al acceder al primer despliegue online (`https://fitness.fede-berton.workers.dev`), Cloudflare devolvió **Error 1101 (Worker threw exception)**.
+  - Deshabilitados `cacheComponents: true` y `partialPrefetching: true` en `next.config.ts`: ningún archivo en `src/` usaba `'use cache'`, `cacheLife` ni `cacheTag`, y `@opennextjs/cloudflare` advertía explícitamente que Cache Components aún no tiene soporte completo en Cloudflare (causa conocida de Error 1101 con Next.js 16).
+  - Alineado `wrangler.toml` con el nombre real del Worker (`name = "fitness"` en lugar de `fitness-ecosystem`), agregado el *service binding* `WORKER_SELF_REFERENCE` apuntando a `fitness`, el flag `global_fetch_strictly_public` y `[observability] enabled = true` para capturar logs de runtime en Cloudflare.
+  - Verificaciones locales ejecutadas con **0 errores**: `npm run build` (25/25 páginas estáticas + rutas `ƒ` dinámicas sin Partial Prerender), `npx tsc --noEmit` y `npm run build:cf` (ya sin la advertencia de Cache Components).
+- **Archivos creados/modificados:**
+  - `next.config.ts`, `wrangler.toml`, `docs/00_BITACORA.md`
+- **Mensaje de commit sugerido:** `fix(cloudflare): disable unsupported cacheComponents and add WORKER_SELF_REFERENCE + observability`
+- **Bloqueos / Pendientes:** Verificar que `https://fitness.fede-berton.workers.dev` cargue correctamente tras el redeploy automático; si persiste alguna excepción, revisar la pestaña **Observability** en Cloudflare.

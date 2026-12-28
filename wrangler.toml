@@ -1,10 +1,17 @@
 #:schema node_modules/wrangler/config-schema.json
-name = "fitness-ecosystem"
+name = "fitness"
 main = ".open-next/worker.js"
 compatibility_date = "2026-01-01"
-compatibility_flags = ["nodejs_compat"]
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 keep_vars = true
 
 [assets]
 directory = ".open-next/assets"
 binding = "ASSETS"
+
+[[services]]
+binding = "WORKER_SELF_REFERENCE"
+service = "fitness"
+
+[observability]
+enabled = true
