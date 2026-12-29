@@ -348,7 +348,7 @@ Registro cronológico de avances, decisiones y estado de cada sprint.
 - **Sprint:** Fase 1 — Sprint 1.6 (Auditoría QA y Despliegue MVP)
 - **Resumen técnico:**
   - Creado `supabase/reset_demo_data.sql` para reiniciar limpiamente todos los datos transaccionales y registros propios creados durante pruebas con los 4 usuarios demo, **preservando** los 708 ejercicios globales RepDB, los 60 alimentos globales en español, los 4 usuarios demo y restaurando los vínculos iniciales (`Diego <-> Carlos` entrenamiento + permiso `anthropometry`, `Diego <-> Dra. Laura` nutrición).
-  - Creado `docs/GUIA_PRUEBAS_Y_ALCANCE_HUMBERTO.md` orientado al cliente (Humberto): credenciales de prueba, guía funcional completa de Fase 1 (Multi-Rol, Mi Perfil con avatar circular/zoom, Entrenadores, Nutriólogos, Alumno, Vista 360° y seguridad RLS), reglas de negocio activas y detalle completo de lo pendiente (cierre de Fase 1: emails, entornos QA/Prod, R2 futuro, backoffice `admin`; más Fases 2 y 3 del plan original).
+  - Creado `docs/GUIA_PRUEBAS_Y_ALCANCE_HUMBERTO.md` orientado al cliente (Humberto): credenciales de prueba, **recorrido guiado paso a paso** entre las 4 cuentas (qué hacer y qué se ve en cada pantalla, incluyendo verificación en vivo de Ficha 360°, confirmación de pagos y prueba de aislamiento RLS), resumen funcional de Fase 1, reglas de negocio activas y detalle completo de lo pendiente (cierre de Fase 1: emails, entornos QA/Prod, R2 futuro, backoffice `admin`; más Fases 2 y 3 del plan original).
 - **Archivos creados/modificados:**
   - `supabase/reset_demo_data.sql` (nuevo)
   - `docs/GUIA_PRUEBAS_Y_ALCANCE_HUMBERTO.md` (nuevo)
