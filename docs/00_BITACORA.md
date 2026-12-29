@@ -322,3 +322,20 @@ Registro cronológico de avances, decisiones y estado de cada sprint.
   - `docs/03_BASE_DE_DATOS.md`, `docs/05_GUIA_DE_PRUEBAS_QA.md`, `docs/00_BITACORA.md`
 - **Mensaje de commit sugerido:** `feat(repdb): add Supabase RepDB upload script, service_role grant migration 0010 and import 708 exercises`
 - **Bloqueos / Pendientes:** Probar animaciones RepDB en `/app/trainer/exercises` online; siguiente paso: configurar proveedor de correos transaccionales (`brevo` o `resend`) y cerrar las pruebas de registro, recuperación e invitaciones.
+
+---
+
+## Entrada #015 — 2026-12-29 (Sprint 1.6: Aviso de rutinas vinculadas al eliminar ejercicio propio)
+
+- **Fecha:** 2026-12-29
+- **Sprint:** Fase 1 — Sprint 1.6 (Auditoría QA y Despliegue MVP)
+- **Resumen técnico:**
+  - Actualizada `deleteCustomExerciseAction` en `src/modules/coaching/actions.ts` para devolver `DeleteExerciseResult` (`ok`, `error`, `usedInRoutines`) y detectar previamente si el ejercicio propio está referenciado en `routine_exercises` (restricción `ON DELETE RESTRICT`), evitando fallos silenciosos.
+  - Agregada `removeExerciseFromRoutinesAndDeleteAction` para desvincular el ejercicio únicamente de las rutinas propias del entrenador y luego eliminarlo de forma segura.
+  - Actualizado `ExerciseLibraryPanel.tsx` para mostrar un panel de advertencia claro dentro del modal con el listado de rutinas afectadas (incluyendo nombre del cliente o `Plantilla`), enlace `Ir a Rutinas` y botón `Quitar de estas rutinas y eliminar`.
+  - Actualizada `QA-TRN-03` en `docs/05_GUIA_DE_PRUEBAS_QA.md` (`[!] Pendiente de re-verificar`).
+- **Archivos creados/modificados:**
+  - `src/modules/coaching/actions.ts`, `src/components/coaching/ExerciseLibraryPanel.tsx`
+  - `docs/05_GUIA_DE_PRUEBAS_QA.md`, `docs/00_BITACORA.md`
+- **Mensaje de commit sugerido:** `fix(coaching): warn with linked routines when deleting in-use custom exercise and allow safe unlink-delete`
+- **Bloqueos / Pendientes:** Configurar proveedor de correo transaccional (`brevo` o `resend`) para cerrar pruebas de registro, recuperación e invitaciones.

@@ -149,14 +149,15 @@ Usuario sugerido: `trainer.kinesis.demo@mailinator.com` (Carlos Entrenador).
 - **Qué debería pasar:** Se crea la solicitud en Supabase (`client_professional_links` o `professional_invitations`). Con `EMAIL_PROVIDER=console`, el link `/app/invite/[token]` queda registrado en logs del servidor; si el correo pertenece a una cuenta existente, se vincula como pendiente.
 
 ### QA-TRN-03 — Biblioteca de ejercicios y creación personalizada
-- **Estado:** `[x] Verificada`
+- **Estado:** `[!] Pendiente de re-verificar`
 - **Rol / Ruta:** Entrenador → `/app/trainer/exercises`
 - **Descripción y pasos:**
   1. Abrir `Biblioteca de Ejercicios`.
   2. Probar filtros de búsqueda, parte del cuerpo, dificultad y `Solo míos`.
-  3. Hacer clic en `+ Crear ejercicio personalizado`, completar nombre, grupo muscular/dificultad y enlace de video opcional, guardar y luego probar eliminarlo.
-- **Qué vas a ver:** Título `Biblioteca de Ejercicios (total)`, botón `+ Crear ejercicio personalizado` y tarjetas/detalle con visor animado (`ExerciseAnimator`) si el ejercicio tiene imágenes disponibles. Si hay catálogo RepDB cargado, aparece la atribución `Exercise data by RepDB (repdb.co)`.
-- **Qué debería pasar:** El ejercicio propio se persiste en `exercises`, aparece bajo `Solo míos`, y puede eliminarse sin afectar los ejercicios globales (si están cargados).
+  3. Hacer clic en `+ Crear ejercicio personalizado`, completar nombre, grupo muscular/dificultad y enlace de video opcional, y guardar.
+  4. Intentar eliminar un ejercicio propio **en uso** dentro de una rutina y verificar el aviso; luego probar eliminarlo con `Quitar de estas rutinas y eliminar` (o quitándolo desde Rutinas).
+- **Qué vas a ver:** Título `Biblioteca de Ejercicios (total)`, los 708 ejercicios globales de RepDB con animaciones WebP y atribución `Exercise data by RepDB (repdb.co)`. Si intentas borrar un ejercicio propio usado en alguna rutina, aparece un aviso listando las rutinas afectadas (con enlace `Ir a Rutinas` y botón `Quitar de estas rutinas y eliminar`).
+- **Qué debería pasar:** Nunca falla en silencio al eliminar un ejercicio referenciado; permite revisarlo en Rutinas o desvincularlo y eliminarlo de forma segura sin afectar ejercicios globales.
 
 ### QA-TRN-04 — Constructor de programas y rutinas
 - **Estado:** `[x] Verificada`

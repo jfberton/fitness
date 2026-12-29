@@ -8,7 +8,9 @@ import { SketchDumbbell } from '@/components/sketch/SketchIllustrations';
 import {
   createCustomExerciseAction,
   deleteCustomExerciseAction,
+  removeExerciseFromRoutinesAndDeleteAction,
   type CoachingActionState,
+  type DeleteExerciseResult,
 } from '@/modules/coaching/actions';
 import type { ExerciseItem } from '@/modules/coaching/types';
 
@@ -64,6 +66,7 @@ export function ExerciseLibraryPanel({
   const [difficulty, setDifficulty] = useState(initialDifficulty);
   const [onlyMine, setOnlyMine] = useState(initialOnlyMine);
   const [selectedExercise, setSelectedExercise] = useState<ExerciseItem | null>(null);
+  const [deleteFeedback, setDeleteFeedback] = useState<DeleteExerciseResult | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -205,7 +208,10 @@ export function ExerciseLibraryPanel({
             return (
               <div
                 key={ex.id}
-                onClick={() => setSelectedExercise(ex)}
+                onClick={() => {
+                  setDeleteFeedback(null);
+                  setSelectedExercise(ex);
+                }}
                 className="group cursor-pointer rounded-2xl border-2 border-stone-900 bg-white p-3.5 transition hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#1c1917]"
               >
                 <ExerciseAnimator
@@ -304,7 +310,10 @@ export function ExerciseLibraryPanel({
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedExercise(null)}
+                onClick={() => {
+                  setDeleteFeedback(null);
+                  setSelectedExercise(null);
+                }}
                 className="rounded-lg px-2 py-1 text-sm font-bold text-stone-500 hover:text-stone-900 cursor-pointer"
               >
                 ✕
@@ -362,20 +371,77 @@ export function ExerciseLibraryPanel({
             )}
 
             {selectedExercise.createdBy === currentUserId && !selectedExercise.isGlobal && (
-              <div className="mt-5 flex justify-end border-t border-stone-200 pt-3">
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() =>
-                    startTransition(async () => {
-                      await deleteCustomExerciseAction(selectedExercise.id);
-                      setSelectedExercise(null);
-                    })
-                  }
-                  className="rounded-xl border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
-                >
-                  Eliminar ejercicio propio
-                </button>
+              <div className="mt-5 space-y-3 border-t border-stone-200 pt-3">
+                {deleteFeedback && !deleteFeedback.ok && (
+                  <div className="rounded-xl border-2 border-amber-400 bg-amber-50 p-3.5 text-xs text-amber-950 space-y-2">
+                    <p className="font-bold">{deleteFeedback.error}</p>
+                    {deleteFeedback.usedInRoutines && deleteFeedback.usedInRoutines.length > 0 && (
+                      <ul className="list-disc space-y-1 pl-4">
+                        {deleteFeedback.usedInRoutines.map((r) => (
+                          <li key={r.id}>
+                            <span className="font-semibold">{r.title}</span>{' '}
+                            <span className="text-amber-800">
+                              ({r.clientName ? `Cliente: ${r.clientName}` : 'Plantilla'})
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <Link
+                        href="/app/trainer/routines"
+                        className="rounded-lg border border-stone-900 bg-white px-3 py-1.5 font-semibold text-stone-900 hover:bg-stone-100"
+                      >
+                        Ir a Rutinas
+                      </Link>
+                      {deleteFeedback.usedInRoutines && deleteFeedback.usedInRoutines.length > 0 && (
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() =>
+                            startTransition(async () => {
+                              const res = await removeExerciseFromRoutinesAndDeleteAction(
+                                selectedExercise.id
+                              );
+                              if (res.ok) {
+                                setDeleteFeedback(null);
+                                setSelectedExercise(null);
+                              } else {
+                                setDeleteFeedback(res);
+                              }
+                            })
+                          }
+                          className="rounded-lg border-2 border-red-600 bg-red-600 px-3 py-1.5 font-semibold text-white hover:bg-red-700 cursor-pointer disabled:opacity-60"
+                        >
+                          {isPending
+                            ? 'Eliminando...'
+                            : 'Quitar de estas rutinas y eliminar'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() =>
+                      startTransition(async () => {
+                        const res = await deleteCustomExerciseAction(selectedExercise.id);
+                        if (res.ok) {
+                          setDeleteFeedback(null);
+                          setSelectedExercise(null);
+                        } else {
+                          setDeleteFeedback(res);
+                        }
+                      })
+                    }
+                    className="rounded-xl border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer disabled:opacity-60"
+                  >
+                    {isPending ? 'Verificando...' : 'Eliminar ejercicio propio'}
+                  </button>
+                </div>
               </div>
             )}
           </div>

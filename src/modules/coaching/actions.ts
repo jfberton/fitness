@@ -78,11 +78,130 @@ export async function createCustomExerciseAction(
   return { message: 'Ejercicio personalizado guardado.' };
 }
 
-export async function deleteCustomExerciseAction(exerciseId: string): Promise<void> {
+export interface DeleteExerciseResult {
+  ok: boolean;
+  error?: string;
+  usedInRoutines?: Array<{ id: string; title: string; clientName: string | null }>;
+}
+
+export async function deleteCustomExerciseAction(
+  exerciseId: string
+): Promise<DeleteExerciseResult> {
   const supabase = await createClient();
-  await supabase.from('exercises').delete().eq('id', exerciseId);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+
+  const { data: refs, error: refsError } = await supabase
+    .from('routine_exercises')
+    .select('routine_id')
+    .eq('exercise_id', exerciseId);
+
+  if (refsError) {
+    return { ok: false, error: refsError.message };
+  }
+
+  const routineIds = Array.from(
+    new Set((refs ?? []).map((r) => r.routine_id).filter(Boolean))
+  );
+
+  if (routineIds.length > 0) {
+    const { data: routines } = await supabase
+      .from('workout_routines')
+      .select('id, title, client_id')
+      .in('id', routineIds);
+
+    const clientIds = Array.from(
+      new Set((routines ?? []).map((r) => r.client_id).filter(Boolean))
+    );
+    const clientNameMap = new Map<string, string>();
+    if (clientIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, full_name')
+        .in('id', clientIds);
+      for (const p of profiles ?? []) {
+        clientNameMap.set(p.id, p.full_name);
+      }
+    }
+
+    const usedInRoutines = (routines ?? []).map((r) => ({
+      id: r.id,
+      title: r.title,
+      clientName: r.client_id ? (clientNameMap.get(r.client_id) ?? 'Cliente') : null,
+    }));
+
+    return {
+      ok: false,
+      error:
+        'No se puede eliminar este ejercicio porque está asignado en las siguientes rutinas:',
+      usedInRoutines,
+    };
+  }
+
+  const { error } = await supabase
+    .from('exercises')
+    .delete()
+    .eq('id', exerciseId)
+    .eq('created_by', user.id)
+    .eq('is_global', false);
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
   revalidatePath('/app/trainer/exercises');
   revalidatePath('/app/trainer/routines');
+  return { ok: true };
+}
+
+export async function removeExerciseFromRoutinesAndDeleteAction(
+  exerciseId: string
+): Promise<DeleteExerciseResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
+
+  const { data: myRoutines, error: routinesErr } = await supabase
+    .from('workout_routines')
+    .select('id')
+    .eq('trainer_id', user.id);
+
+  if (routinesErr) {
+    return { ok: false, error: routinesErr.message };
+  }
+
+  const myRoutineIds = (myRoutines ?? []).map((r) => r.id);
+  if (myRoutineIds.length > 0) {
+    const { error: unlinkErr } = await supabase
+      .from('routine_exercises')
+      .delete()
+      .eq('exercise_id', exerciseId)
+      .in('routine_id', myRoutineIds);
+
+    if (unlinkErr) {
+      return { ok: false, error: unlinkErr.message };
+    }
+  }
+
+  const { error: delErr } = await supabase
+    .from('exercises')
+    .delete()
+    .eq('id', exerciseId)
+    .eq('created_by', user.id)
+    .eq('is_global', false);
+
+  if (delErr) {
+    return { ok: false, error: delErr.message };
+  }
+
+  revalidatePath('/app/trainer/exercises');
+  revalidatePath('/app/trainer/routines');
+  revalidatePath('/app/client/training');
+  return { ok: true };
 }
 
 export async function createWorkoutProgramAction(
